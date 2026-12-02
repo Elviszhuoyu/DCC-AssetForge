@@ -7,8 +7,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 系统 | Windows x64，安装助手使用 .NET Framework 4.8 |
-| 包大小 | 6,001,240 字节（约 5.72 MB） |
-| ZIP SHA-256 | `f79717ecf41078c0a7023ce2d010b069b8e5acdb268f88e2b17f3a0cfa05abae` |
+| 包大小 | 6,001,213 字节（约 5.72 MB） |
+| ZIP SHA-256 | `d12f0faba14de2ced7038b21719e66598e54dc754bf7ffee559bc625fd32f39b` |
 | 安装助手 EXE | `DCC-AssetForge-Setup.exe`（205,312 字节 / 约 200 KB，SHA-256 `45c5d124163a0e515d2c6a00e7888e293ac3c50d9f09dacb5b80d28d5519e801`） |
 
 右键 ZIP 选择「全部解压缩」，请解压至纯英文、无空格的本地目录，避开 OneDrive 同步目录。双击根目录的 **DCC-AssetForge-Setup.exe**，选择宿主和版本后安装。

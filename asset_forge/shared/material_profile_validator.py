@@ -189,11 +189,9 @@ def _read_package_texture_header(texture, package_root):
     if "\0" in path or os.path.splitext(path)[1].lower() not in (".png", ".tga"):
         return None
     candidate = os.path.abspath(os.path.join(package_root, path))
-    if not _inside_package(candidate, package_root):
-        return None
-    candidate = os.path.realpath(candidate)
-    if _inside_package(candidate, package_root) and os.path.isfile(candidate):
-        return read_texture_metadata(candidate)
+    real_candidate = os.path.realpath(candidate)
+    if _inside_package(real_candidate, package_root) and os.path.isfile(real_candidate):
+        return read_texture_metadata(real_candidate)
     return None
 
 
