@@ -162,7 +162,7 @@ function Preferences({ detail, send }: { detail: Detail; send: HostAction }) {
             (cache.failed_files ? "。未能清理 " + cache.failed_files + " 个文件。" : "。")}</p>}
     </SettingsCard>
     <SettingsCard label="关于与更新">
-      <p className="detail-copy"><strong>DCC AssetForge</strong> · v0.2.0</p>
+      <p className="detail-copy"><strong>DCC AssetForge</strong> · v0.3.0</p>
       <p className="detail-copy">宿主版本 · Maya {detail.hostVersion || "未知"}</p>
       <p className="detail-copy">开发者：卓雨 (Elviszhuoyu)</p>
       <p className="detail-copy">© 2026 Elviszhuoyu · {detail.licenseName || "许可文件暂不可读"}</p>

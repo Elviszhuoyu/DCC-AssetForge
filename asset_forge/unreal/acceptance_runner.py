@@ -241,7 +241,7 @@ class UnrealPackageAcceptanceFlow(object):
         elif not run_import:
             next_action = "在目标 UE 工程中使用 --run-import 执行真实导入与导入后验收"
         else:
-            next_action = "检查 warnings，确认资产可验收"
+            next_action = "核对提醒项，确认后可继续验收。"
 
         summary = create_acceptance_summary(
             "error" if errors else ("warning" if warnings else "pass"),

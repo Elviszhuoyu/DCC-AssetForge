@@ -1,4 +1,5 @@
 #include "AssetForgeEditorModule.h"
+#include "SAssetForgeDiskImport.h"
 #include "SAssetForgeReview.h"
 
 #include "Widgets/Input/SComboButton.h"
@@ -3260,6 +3261,26 @@ private:
     }
 };
 
+enum class EWorkbenchPage : int32
+{
+    Package,
+    Review,
+    DiskImport
+};
+
+static TSharedPtr<FJsonObject> RunDiskImportAction(const FString& Action, const FString& Payload, FString& OutError)
+{
+    auto Result = ExecuteWorkbenchPythonCommand(FString::Printf(
+        TEXT("from asset_forge.unreal.disk_import_workbench import slate_dispatch\n")
+        TEXT("_af_result = json.loads(slate_dispatch(%s, %s))"),
+        *PythonStringLiteral(Action), *PythonStringLiteral(Payload)), OutError);
+    if (!Result)
+    {
+        OutError = TEXT("暂时无法读取磁盘导入状态。请重新进入此页后再试。");
+    }
+    return Result;
+}
+
 class SWorkbench : public SCompoundWidget
 {
 public:
@@ -3271,14 +3292,18 @@ public:
         ChildSlot[SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight().Padding(8,6)
             [SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Left)
-                [SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,4,0)
-                    [ModeButton(0, TEXT("Workbench.Mode.Import"), "Icons.Import",
+                + SHorizontalBox::Slot().FillWidth(1)
+                [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3))
+                    + SWrapBox::Slot()
+                    [ModeButton(EWorkbenchPage::Package, TEXT("Workbench.Mode.Import"), "Icons.Import",
                         LOCTEXT("ImportPage", "包体导入"), LOCTEXT("ImportScope", "DCC → UE"),
                         LOCTEXT("ImportModeTip", "从 DCC 导出包检查并导入资产"))]
-                    + SHorizontalBox::Slot().AutoWidth()
-                    [ModeButton(1, TEXT("Workbench.Mode.Review"), "Icons.Search",
+                    + SWrapBox::Slot()
+                    [ModeButton(EWorkbenchPage::DiskImport, TEXT("Workbench.Mode.DiskImport"), "Icons.FolderOpen",
+                        LOCTEXT("DiskImportPage", "从磁盘导入"), LOCTEXT("DiskImportScope", "本地文件预检"),
+                        LOCTEXT("DiskImportModeTip", "先审核磁盘上的模型和贴图，再导入工程"))]
+                    + SWrapBox::Slot()
+                    [ModeButton(EWorkbenchPage::Review, TEXT("Workbench.Mode.Review"), "Icons.Search",
                         LOCTEXT("ReviewPage", "入库批审"), LOCTEXT("ReviewScope", "UE 存量体检"),
                         LOCTEXT("ReviewModeTip", "检查工程内的网格、材质和贴图"))]]
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,2,0)
@@ -3296,20 +3321,31 @@ public:
             + SVerticalBox::Slot().FillHeight(1).Padding(6)
             [SAssignNew(Pages,SWidgetSwitcher)
                 + SWidgetSwitcher::Slot()[SNew(SAssetForgeGatePanel)]
-                + SWidgetSwitcher::Slot()[SAssignNew(ReviewHost,SBox)]]];
+                + SWidgetSwitcher::Slot()[SAssignNew(ReviewHost,SBox)]
+                + SWidgetSwitcher::Slot()
+                [SAssignNew(DiskImport, SAssetForgeDiskImport)
+                    .OnAction(FAssetForgeDiskAction::CreateStatic(&RunDiskImportAction))]]];
     }
 
-    void Show(int32 Page)
+    void Show(EWorkbenchPage Page)
     {
-        if (Page == 1 && !ReviewPanel.IsValid())
+        if (Page == EWorkbenchPage::Review && !ReviewPanel.IsValid())
         {
             ReviewPanel = AssetForgeReview::CreatePanel();
             ReviewHost->SetContent(ReviewPanel.ToSharedRef());
         }
-        Pages->SetActiveWidgetIndex(Page);
+        const bool bOpeningDisk = Page == EWorkbenchPage::DiskImport && ActivePage() != Page;
+        Pages->SetActiveWidgetIndex(static_cast<int32>(Page));
+        if (bOpeningDisk)
+        {
+            DiskImport->Open();
+        }
     }
 private:
-    int32 ActivePage() const { return Pages ? Pages->GetActiveWidgetIndex() : 0; }
+    EWorkbenchPage ActivePage() const
+    {
+        return Pages ? static_cast<EWorkbenchPage>(Pages->GetActiveWidgetIndex()) : EWorkbenchPage::Package;
+    }
 
     struct FCacheDirectory
     {
@@ -3513,7 +3549,7 @@ private:
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
                     [SNew(STextBlock).Text(LOCTEXT("WorkbenchAbout", "关于与更新")).Font(Heading)]
                     + SVerticalBox::Slot().AutoHeight()
-                    [SNew(STextBlock).Text(LOCTEXT("WorkbenchAboutVersion", "DCC AssetForge v0.2.0"))]
+                    [SNew(STextBlock).Text(LOCTEXT("WorkbenchAboutVersion", "DCC AssetForge v0.3.0"))]
                     + SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)
                     [SNew(STextBlock).Text(FText::Format(LOCTEXT("WorkbenchEngineVersion", "当前 Unreal Engine {0}"),
                         FText::FromString(FEngineVersion::Current().ToString(EVersionComponent::Patch))))]
@@ -3551,7 +3587,7 @@ private:
                             })]]]];
     }
 
-    TSharedRef<SWidget> ModeButton(int32 Page, FName ModeTag, FName Icon, const FText& Title, const FText& Scope, const FText& Tip)
+    TSharedRef<SWidget> ModeButton(EWorkbenchPage Page, FName ModeTag, FName Icon, const FText& Title, const FText& Scope, const FText& Tip)
     {
         return SNew(SButton).Tag(ModeTag).ButtonStyle(FAppStyle::Get(), "SimpleButton").ContentPadding(0)
             .ToolTipText(Tip)
@@ -3559,7 +3595,7 @@ private:
             [ModeLabel(Page, Icon, Title, Scope)];
     }
 
-    TSharedRef<SWidget> ModeLabel(int32 Page, FName Icon, const FText& Title, const FText& Scope)
+    TSharedRef<SWidget> ModeLabel(EWorkbenchPage Page, FName Icon, const FText& Title, const FText& Scope)
     {
         FSlateFontInfo TitleFont = FAppStyle::GetFontStyle("PropertyWindow.BoldFont");
         TitleFont.Size = 13;
@@ -3582,6 +3618,7 @@ private:
 
     TSharedPtr<SWidgetSwitcher> Pages;
     TSharedPtr<SBox> ReviewHost;
+    TSharedPtr<SAssetForgeDiskImport> DiskImport;
     TSharedPtr<SWidget> ReviewPanel;
     TMap<FString, FCacheDirectory> CacheDirectories;
     FText CacheSizeText;
@@ -3599,7 +3636,7 @@ void Open(const TArray<FString>& Args)
     FGlobalTabmanager::Get()->TryInvokeTab(AssetForgeEditor::GateTabName);
     if (const auto Panel = AssetForgeEditor::CurrentWorkbench.Pin())
     {
-        Panel->Show(1);
+        Panel->Show(AssetForgeEditor::EWorkbenchPage::Review);
         if (Args.Num() && (Args[0] == TEXT("scan") || Args[0] == TEXT("folders"))) Run(Args[0], FString());
     }
 }

@@ -1,5 +1,16 @@
 """Artist-facing diagnostics for the registered Unreal asset review rules."""
 
+from asset_forge.shared.texture_quality_rules import USAGE_LABELS
+
+
+ASSET_LABELS = {"StaticMesh": "静态网格", "Texture2D": "二维贴图"}
+_COMPRESSION_LABELS = {
+    "TC_DEFAULT": "常规颜色压缩",
+    "TC_NORMALMAP": "法线压缩",
+    "TC_MASKS": "遮罩压缩",
+    "TC_GRAYSCALE": "灰度压缩",
+}
+
 
 # The default describes when the rule is evaluated, rather than whether a given asset uses it.
 REVIEW_RULES = {
@@ -30,6 +41,24 @@ REVIEW_RULES = {
                      "打开贴图编辑器核对 sRGB，调整后保存并复验。", "open_texture"),
     "texture.compression": ("纹理压缩", "贴图用途明确时", "压缩格式实测 {actual}，期望 {expected}。",
                             "打开贴图编辑器核对压缩设置，调整后保存并复验。", "open_texture"),
+    "texture.header": ("源文件", "核对导入源时", "实测 {actual}，要求 {expected}。",
+                       "检查贴图的导入源。", "open_texture"),
+    "texture.name": ("贴图命名", "用途明确时", "当前名称 {actual}，要求 {expected}。",
+                     "按用途整理 UE 贴图名称。", "open_texture"),
+    "texture.dimensions": ("源分辨率", "源文件可读时", "实测 {actual}，要求 {expected}。",
+                           "根据项目规格核对源分辨率。", "open_texture"),
+    "texture.format": ("源格式", "源文件可读时", "实测 {actual}，要求 {expected}。",
+                       "按用途重新导出源图。", "open_texture"),
+    "texture.bit_depth": ("源位深", "源文件可读时", "实测 {actual}，要求 {expected}。",
+                          "核对源编码与导出位深。", "open_texture"),
+    "texture.channels": ("文件通道", "源文件可读时", "实测 {actual}，要求 {expected}。",
+                         "打开贴图并核对通道。", "open_texture"),
+    "texture.channel_mapping": ("打包通道用途", "通道用途有约定时", "现有声明 {actual}，要求 {expected}。",
+                                "对照导出模板逐通道核对。", "open_texture"),
+    "texture.source_encoding": ("贴图源编码", "颜色源可读时", "实测 {actual}，要求 {expected}。",
+                                "在贴图编辑器核对源色彩设置。", "open_texture"),
+    "texture.platform_format": ("目标平台精度", "高度贴图", "实测 {actual}，要求 {expected}。",
+                                 "核对贴图编辑器的纹理格式。", "open_texture"),
     "texture.repair_scope": ("贴图修复范围", "发现纹理设置差异时", "引用核对结果为 {actual}，要求 {expected}。",
                              "核对引用范围。保存未落盘改动后可重新预览，共享贴图由负责人处理。", "preview_fix"),
 }
@@ -67,15 +96,22 @@ def diagnostic(rule, actual, expected, severity, fix_guidance="", can_preview=Fa
         if actual in ([], ["unknown"]):
             actual = "当前规则没有匹配到可确认的贴图用途"
         elif isinstance(actual, list):
-            actual = "候选用途为 " + "、".join(actual)
+            actual = "候选用途为 " + "、".join(USAGE_LABELS.get(usage, "待确认") for usage in actual)
+        else:
+            actual = USAGE_LABELS.get(actual, actual)
+    elif rule == "texture.compression":
+        actual = _COMPRESSION_LABELS.get(actual, actual)
+        expected = _COMPRESSION_LABELS.get(expected, expected)
     elif rule == "texture.source_size":
         if isinstance(actual, (list, tuple)):
             actual = " × ".join(map(str, actual)) + " px"
         expected = "可读取源尺寸" if expected is None else "最长边不超过 {} px".format(expected)
     elif rule == "mesh.slot_material" and actual == []:
         actual = "没有材质槽"
-    elif rule == "asset.read" and actual == "unknown":
-        actual = None
+    elif rule == "asset.read":
+        actual = None if actual == "unknown" else ASSET_LABELS.get(actual, actual)
+        if expected == "StaticMesh / Texture2D":
+            expected = "静态网格或二维贴图"
     if isinstance(expected, str):
         expected = EXPECTATIONS.get(expected, expected)
     if can_preview:

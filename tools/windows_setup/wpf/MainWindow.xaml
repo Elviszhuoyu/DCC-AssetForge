@@ -1,8 +1,8 @@
 <Window x:Class="AssetForge.Setup.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="DCC AssetForge 安装助手 v0.2.0" Icon="AssetForge.ico"
-        Width="660" Height="520" MinWidth="620" MinHeight="498"
+        Title="DCC AssetForge 安装助手 v0.3.0" Icon="AssetForge.ico"
+        Width="680" Height="560" MinWidth="640" MinHeight="520"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
         Background="#141414" Foreground="#F0F0F0" FontFamily="Segoe UI, Microsoft YaHei UI"
         FontSize="12.5" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
@@ -38,7 +38,7 @@
             </Style>
         </ResourceDictionary>
     </Window.Resources>
-    <Grid Margin="22,13,22,12">
+        <Grid Margin="22,16,22,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -52,24 +52,25 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Border Width="39" Height="39" CornerRadius="9" BorderBrush="{StaticResource LineBrush}"
-                    BorderThickness="1" Background="{StaticResource HoverBrush}">
-                <Image x:Name="HeaderBadge" Width="32" Height="32" HorizontalAlignment="Center"
-                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-            </Border>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                <TextBlock Text="DCC AssetForge" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <Border CornerRadius="999" Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource LineBrush}"
-                        BorderThickness="1" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="v0.2.0" FontSize="11" Foreground="{StaticResource SecondaryBrush}"/>
-                </Border>
+            <Image x:Name="HeaderBadge" Width="38" Height="38" HorizontalAlignment="Left"
+                   VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="DCC AssetForge" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border CornerRadius="4" Background="#202020" BorderBrush="#333333"
+                            BorderThickness="1" Padding="6,1.5" Margin="9,1,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="v0.3.0" FontSize="10.5" FontWeight="Medium" Foreground="#A0A0A0"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="Unreal Engine · Maya · Blender 静态道具交付工作流安装助手"
+                           FontSize="11.5" Foreground="{StaticResource SecondaryBrush}" Margin="0,2,0,0"/>
             </StackPanel>
-            <Button Grid.Column="2" x:Name="GuideButton" Content="安装指南" Click="ActionClick" Height="30"
+            <Button Grid.Column="2" x:Name="GuideButton" Content="安装指南" Click="ActionClick" Height="31"
                     Style="{StaticResource GhostButton}" VerticalAlignment="Center"
                     AutomationProperties.AutomationId="GuideButton"/>
         </Grid>
 
-        <Border Grid.Row="1" Margin="0,11,0,0" Background="#101010" BorderBrush="{StaticResource LineBrush}"
+        <Border Grid.Row="1" Margin="0,14,0,0" Background="#101010" BorderBrush="{StaticResource LineBrush}"
                 BorderThickness="1" CornerRadius="8" Padding="3">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -114,23 +115,30 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <RadioButton x:Name="ModeEngine" GroupName="UnrealMode" IsChecked="True"
-                                     Style="{StaticResource ModeRadio}" Checked="SelectionChanged" Margin="0,0,4,0"
+                                     Style="{StaticResource ModeRadio}" Checked="SelectionChanged" Margin="0,0,5,0"
                                      AutomationProperties.AutomationId="ModeEngine"
                                      AutomationProperties.Name="安装到引擎（推荐）">
                             <StackPanel>
-                                <TextBlock Text="安装到引擎（推荐）" FontWeight="SemiBold" FontSize="13"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="安装到引擎" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                                    <Border CornerRadius="4" Background="{StaticResource MintBgBrush}"
+                                            BorderBrush="{StaticResource MintBorderBrush}" BorderThickness="1"
+                                            Padding="5,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="推荐" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MintTextBrush}"/>
+                                    </Border>
+                                </StackPanel>
                                 <TextBlock Text="一次安装，同版本所有工程可直接启用" FontSize="11.5"
-                                           Foreground="{StaticResource SecondaryBrush}" Margin="0,3,0,0"/>
+                                           Foreground="{StaticResource SecondaryBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="ModeProject" Grid.Column="1" GroupName="UnrealMode"
-                                     Style="{StaticResource ModeRadio}" Checked="SelectionChanged" Margin="4,0,0,0"
+                                     Style="{StaticResource ModeRadio}" Checked="SelectionChanged" Margin="5,0,0,0"
                                      AutomationProperties.AutomationId="ModeProject"
                                      AutomationProperties.Name="安装到单个工程">
                             <StackPanel>
                                 <TextBlock Text="安装到单个工程" FontWeight="SemiBold" FontSize="13"/>
                                 <TextBlock Text="仅写入指定 .uproject，适合项目隔离" FontSize="11.5"
-                                           Foreground="{StaticResource SecondaryBrush}" Margin="0,3,0,0"/>
+                                           Foreground="{StaticResource SecondaryBrush}" Margin="0,4,0,0"/>
                             </StackPanel>
                         </RadioButton>
                     </Grid>
@@ -172,27 +180,28 @@
                                     <ItemsControl x:Name="EngineList" AutomationProperties.AutomationId="EngineList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <CheckBox x:Name="EngineChoice" Margin="0,0,0,4" Style="{StaticResource EngineRowCheck}"
+                                                <CheckBox x:Name="EngineChoice" Margin="0,0,0,6" Style="{StaticResource EngineRowCheck}"
                                                           IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                           IsEnabled="{Binding IsEnabled}" Click="SelectionChanged"
                                                           AutomationProperties.AutomationId="EngineChoice"
                                                           AutomationProperties.Name="{Binding Name}">
                                                     <Grid>
-                                                        <Grid.RowDefinitions>
-                                                            <RowDefinition Height="Auto"/>
-                                                            <RowDefinition Height="Auto"/>
-                                                        </Grid.RowDefinitions>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
-                                                                       VerticalAlignment="Center"/>
-                                                            <Border CornerRadius="999" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center"
-                                                                    Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource SelectionLineBrush}"
-                                                                    BorderThickness="1">
-                                                                <TextBlock Text="{Binding Badge}" FontSize="10.5" Foreground="{StaticResource TextBrush}"/>
-                                                            </Border>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
+                                                            <TextBlock Margin="0,2,0,0" Text="{Binding Path}"
+                                                                       Style="{StaticResource PathText}" FontSize="11.5"/>
                                                         </StackPanel>
-                                                        <TextBlock Grid.Row="1" Margin="0,1,0,0" Text="{Binding Path}"
-                                                                   Style="{StaticResource PathText}" FontSize="11"/>
+                                                        <Border Grid.Column="1" CornerRadius="5" Padding="8,3"
+                                                                VerticalAlignment="Center" BorderThickness="1"
+                                                                Background="{Binding BadgeBackground}"
+                                                                BorderBrush="{Binding BadgeBorder}">
+                                                            <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Medium"
+                                                                       Foreground="{Binding BadgeForeground}"/>
+                                                        </Border>
                                                     </Grid>
                                                 </CheckBox>
                                             </DataTemplate>

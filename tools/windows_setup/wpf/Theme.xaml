@@ -10,7 +10,13 @@
     <SolidColorBrush x:Key="FocusBrush" Color="#777777"/>
     <SolidColorBrush x:Key="TextBrush" Color="#F0F0F0"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="#8A8A8A"/>
-    <SolidColorBrush x:Key="DisabledBrush" Color="#6F6F6F"/>
+    <SolidColorBrush x:Key="DisabledBrush" Color="#666666"/>
+    <SolidColorBrush x:Key="MintBgBrush" Color="#132926"/>
+    <SolidColorBrush x:Key="MintBorderBrush" Color="#245C54"/>
+    <SolidColorBrush x:Key="MintTextBrush" Color="#5EEAD4"/>
+    <SolidColorBrush x:Key="MintDotBrush" Color="#2DD4BF"/>
+    <SolidColorBrush x:Key="WarnDotBrush" Color="#EAB308"/>
+    <SolidColorBrush x:Key="ErrorDotBrush" Color="#EF4444"/>
 
     <Style TargetType="{x:Type ToolTip}">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
@@ -144,8 +150,8 @@
     </Style>
 
     <Style x:Key="SegmentRadio" TargetType="{x:Type RadioButton}" BasedOn="{StaticResource CardRadio}">
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Padding" Value="10,0"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource SecondaryBrush}"/>
@@ -155,7 +161,8 @@
     </Style>
 
     <Style x:Key="ModeRadio" TargetType="{x:Type RadioButton}" BasedOn="{StaticResource CardRadio}">
-        <Setter Property="MinHeight" Value="52"/>
+        <Setter Property="MinHeight" Value="60"/>
+        <Setter Property="Padding" Value="13,9"/>
     </Style>
 
     <Style x:Key="EngineRowCheck" TargetType="{x:Type CheckBox}">
@@ -167,16 +174,16 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type CheckBox}">
                     <Border x:Name="Surface" Background="{StaticResource SlotBrush}" BorderBrush="{StaticResource LineBrush}"
-                            BorderThickness="1" CornerRadius="8" MinHeight="42" Padding="10,4,7,4">
+                            BorderThickness="1" CornerRadius="8" MinHeight="52" Padding="12,8,12,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="25"/>
+                                <ColumnDefinition Width="26"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Indicator" Width="15" Height="15" CornerRadius="4" HorizontalAlignment="Left"
+                            <Border x:Name="Indicator" Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left"
                                     VerticalAlignment="Center" BorderThickness="1" BorderBrush="{StaticResource SelectionLineBrush}"
                                     Background="{StaticResource CardBrush}">
-                                <Path x:Name="Tick" Data="M 0 3 L 3 6 L 8 0" Stroke="#171717" StrokeThickness="1.7"
+                                <Path x:Name="Tick" Data="M 0 3.2 L 3 6.2 L 8.2 0.2" Stroke="#121212" StrokeThickness="1.8"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                             </Border>
@@ -186,9 +193,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource SelectionLineBrush}"/>
-                            <Setter TargetName="Indicator" Property="Background" Value="#DEDEDE"/>
-                            <Setter TargetName="Indicator" Property="BorderBrush" Value="#DEDEDE"/>
+                            <Setter TargetName="Surface" Property="Background" Value="#212121"/>
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="#5A5A5A"/>
+                            <Setter TargetName="Indicator" Property="Background" Value="#ECECEC"/>
+                            <Setter TargetName="Indicator" Property="BorderBrush" Value="#ECECEC"/>
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -203,10 +211,10 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Foreground" Value="{StaticResource DisabledBrush}"/>
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource SlotBrush}"/>
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-                            <Setter TargetName="Indicator" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-                            <Setter TargetName="Indicator" Property="Background" Value="{StaticResource SelectionLineBrush}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="#161616"/>
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="#242424"/>
+                            <Setter TargetName="Indicator" Property="BorderBrush" Value="#2E2E2E"/>
+                            <Setter TargetName="Indicator" Property="Background" Value="#1C1C1C"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -469,7 +477,7 @@
         <Setter Property="Background" Value="{StaticResource SlotBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="9,4"/>
+        <Setter Property="Padding" Value="12,8"/>
         <Setter Property="CornerRadius" Value="8"/>
     </Style>
 </ResourceDictionary>

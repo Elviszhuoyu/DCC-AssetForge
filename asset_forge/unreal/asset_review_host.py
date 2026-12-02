@@ -26,7 +26,7 @@ def _enum(value):
 def _try(operation):
     try:
         return operation()
-    except (AttributeError, RuntimeError, TypeError, ValueError):
+    except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):
         return None
 
 
@@ -140,9 +140,15 @@ class ReviewHost:
             match = re.fullmatch(r"\s*(\d+)\s*x\s*(\d+)\s*", sizes, re.IGNORECASE)
             if match and all(int(n) > 0 for n in match.groups()):
                 dimensions = [int(n) for n in match.groups()]
+        source_format = next((str(v) for k, v in tags.items() if str(k) == "SourceFormat"), "") if tags else ""
+        platform_format = next((str(v) for k, v in tags.items() if str(k) == "Format"), "") if tags else ""
         return {"srgb": _try(lambda: obj.get_editor_property("srgb")),
                 "compression": _try(lambda: _enum(obj.get_editor_property("compression_settings"))),
-                "source_size": dimensions}
+                "source_size": dimensions,
+                "source_file": _try(lambda: obj.get_editor_property("asset_import_data").get_first_filename()),
+                "source_encoding": _try(lambda: _enum(obj.get_editor_property(
+                    "source_color_settings").get_editor_property("encoding_override"))),
+                "source_format": source_format, "platform_format": platform_format}
 
     def impact(self, path, selected, observed_meshes):
         refs, meshes, materials = set(), set(), set()

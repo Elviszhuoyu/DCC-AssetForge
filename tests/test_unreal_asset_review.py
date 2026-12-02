@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from asset_forge.unreal.review_diagnostics import ACTIONS, REVIEW_RULES, diagnostic
 from asset_forge.shared.material_profile_schema import get_material_profile
 
-from asset_forge.unreal.asset_review import apply_fixes, scan_assets
+from asset_forge.unreal.asset_review import _policy, apply_fixes, scan_assets
 
 
 class EditorObject:
@@ -242,6 +242,13 @@ class AssetReviewTest(unittest.TestCase):
         self.assertTrue(review["fix_plan"][0]["can_apply"])
         self.assertEqual(apply_fixes(review, [self.texture.path], self.ue)["changed_count"], 1)
         self.assertEqual(self.saved.call_count, 1)
+
+    def test_disk_review_policy_retains_explicit_prefix_without_changing_legacy_reports(self):
+        legacy = {"texture_source_contracts": {self.texture.path: {}}}
+        self.assertNotIn("texture_name_prefix", _policy(legacy)[0])
+        self.assertEqual(_policy(dict(legacy, texture_name_prefix="TX_"))[0]["texture_name_prefix"], "TX_")
+        with self.assertRaises(ValueError):
+            _policy(dict(legacy, texture_name_prefix="Bad/"))
 
     def test_standalone_texture_reads_declared_material_role_but_external_mesh_prevents_writes(self):
         report = scan_assets([self.texture.path], self.policy, self.ue)

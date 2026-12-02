@@ -10,6 +10,7 @@ COMPRESSION_SETTING_BY_PROFILE = {
     "default": "TC_DEFAULT",
     "normalmap": "TC_NORMALMAP",
     "masks": "TC_MASKS",
+    "grayscale": "TC_GRAYSCALE",
 }
 
 DEFAULT_TEXTURE_GROUP_BY_USAGE = {
@@ -206,7 +207,7 @@ class UnrealTextureImporter(object):
                 self._configure_imported_texture(texture, [asset_path], reused=True)
                 continue
 
-            tasks.append(self._build_task(texture, replace_existing=True))
+            tasks.append(self.build_task(texture, replace_existing=True))
             task_textures.append(texture)
             self._record_policy(texture, "queued", "贴图已加入导入队列。")
 
@@ -235,17 +236,17 @@ class UnrealTextureImporter(object):
             return "reuse"
         return "import"
 
-    def _build_task(self, texture, replace_existing=True):
+    def build_task(self, texture, replace_existing=True, save=True):
         task = self.unreal.AssetImportTask()
         set_unreal_property(task, "filename", texture["source_path"])
         set_unreal_property(task, "destination_path", texture["target_dir"])
         set_unreal_property(task, "destination_name", texture["asset_name"])
         set_unreal_property(task, "automated", True)
         set_unreal_property(task, "replace_existing", bool(replace_existing))
-        set_unreal_property(task, "save", True)
+        set_unreal_property(task, "save", save)
         return task
 
-    def _configure_imported_texture(self, texture_plan, imported_paths, reused=False):
+    def _configure_imported_texture(self, texture_plan, imported_paths, reused=False, save=True):
         asset_path = self._primary_asset_path(imported_paths, texture_plan)
         if not asset_path:
             self.last_configuration_report["issues"].append("贴图导入后未返回资产路径：{0}".format(texture_plan.get("asset_name", "")))
@@ -261,7 +262,8 @@ class UnrealTextureImporter(object):
         if compression_value is not None:
             set_unreal_property(texture_asset, "compression_settings", compression_value)
         policy_report = self._apply_texture_import_policy(texture_asset, asset_path, texture_plan, reused)
-        self._save_asset(asset_path)
+        if save:
+            self._save_asset(asset_path)
         self.last_configuration_report["configured"].append(
             {
                 "asset_path": asset_path,

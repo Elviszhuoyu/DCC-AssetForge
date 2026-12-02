@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="/assetforge.png">
+  <title>DCC AssetForge</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/library.css">
+  <script src="/library.js" defer></script>
+  <script src="/workbench.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="/assetforge.png" alt="DCC AssetForge">
+        <span class="brand-title">DCC AssetForge</span>
+        <button id="versionPill" class="ver-pill" type="button" data-tooltip="版本与关于">v0.3.0</button>
+      </div>
+      <div class="topbar-right">
+        <div id="connPill" class="conn-pill" data-tooltip="UE 实时连接状态">
+          <span id="connDot" class="status-dot"></span>
+          <span id="connText">正在连接…</span>
+        </div>
+        <button id="btnSettings" class="icon-btn bordered" type="button" aria-label="设置与关于" data-tooltip="设置、日志与关于">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="nav-wrap">
+      <nav class="nav-groups" aria-label="工作台模式">
+        <div class="nav-bar nav-bar-import" role="group" aria-label="资产导入来源">
+          <button class="nav-btn" type="button" data-mode="gate" data-tooltip="导入 Maya / Blender 等 DCC 导出包体">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12l8-4.5M12 12 4 7.5M12 12v9"/></svg>
+            <span>DCC 导入</span>
+          </button>
+          <button class="nav-btn" type="button" data-mode="disk" data-tooltip="预检并导入本地磁盘 FBX 与贴图">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+            <span>本地导入</span>
+          </button>
+        </div>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <div class="nav-bar nav-bar-qa" role="group" aria-label="资产质检与棚检">
+          <button class="nav-btn" type="button" data-mode="review" data-tooltip="对 UE 工程内资产做实测质检、返修与 LookDevSuite 色彩检查">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 19 6v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>资产质检</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <main id="workbench" class="main-scroll" aria-label="AssetForge 工作台"></main>
+
+    <footer class="statusbar">
+      <div class="status-left">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="feedback" class="status-text" role="status" aria-live="polite">正在连接 Unreal Editor…</span>
+      </div>
+      <span class="status-brand">AssetForge · 静态道具交付工作台</span>
+    </footer>
+
+    <div id="settingsModal" class="modal-mask" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-head">
+          <div class="modal-title">
+            <img class="modal-logo" src="/assetforge.png" alt="">
+            <span id="settingsModalTitle">设置与关于 · DCC AssetForge</span>
+          </div>
+          <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="info-summary">
+          <div class="info-kv"><span class="info-k">版本</span><span id="metaVersion" class="info-v">DCC AssetForge v0.3.0</span></div>
+          <div class="info-kv"><span class="info-k">宿主环境</span><span id="metaEngine" class="info-v">Unreal Editor</span></div>
+          <div class="info-kv"><span class="info-k">开发者</span><span id="metaDeveloper" class="info-v">卓雨 (Elviszhuoyu)</span></div>
+          <div class="info-kv"><span class="info-k">著作权与许可</span><span id="metaLicense" class="info-v">MIT License · 品牌图标另行授权</span></div>
+        </div>
+        <div class="info-summary">
+          <div class="bar-between">
+            <span class="modal-section-title">交互偏好</span>
+            <span class="card-sub">本地保存</span>
+          </div>
+          <label class="switch-wrap pref-switch-row">
+            <span>送入 LookDevSuite 后自动最小化悬浮窗</span>
+            <span class="switch">
+              <input id="prefAutoMinimize" type="checkbox" checked>
+              <span class="switch-track"></span>
+            </span>
+          </label>
+          <p class="muted-note">仅对独立悬浮的 AssetForge 窗口生效，不会最小化 UE 主窗口；停靠模式保持不变。</p>
+        </div>
+        <div class="info-summary">
+          <div class="bar-between">
+            <span class="modal-section-title">工作台目录与排查</span>
+            <span class="card-sub">本地目录</span>
+          </div>
+          <p class="muted-note">检查结果与导入回执显示在工作台内。可在文件资源管理器中定位日志或工作台报告目录。</p>
+          <div class="btn-row">
+            <button id="btnOpenLogs" class="btn-subtle compact grow" type="button" data-tooltip="在资源管理器中定位日志目录">打开日志目录</button>
+            <button id="btnOpenReports" class="btn-subtle compact grow" type="button" data-tooltip="在资源管理器中定位报告目录">打开报告目录</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btnOpenReleases" class="btn-subtle compact grow" type="button">检查更新</button>
+          <button id="btnOpenProject" class="btn-subtle compact grow" type="button">项目主页</button>
+          <button id="btnOpenAuthor" class="btn-subtle compact grow" type="button">作者主页</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="darkTooltip" role="tooltip" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

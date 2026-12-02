@@ -2,33 +2,43 @@
 
 <h1 align="center">DCC AssetForge</h1>
 
-<p align="center"><strong>把 Maya 或 Blender 里的静态道具交给 Unreal Editor</strong><br>导出前先查一遍模型和贴图，接手的同事可以在 UE 里接着核对。</p>
+<p align="center"><strong>把 Maya、Blender 或本地磁盘里的静态道具规范交付给 Unreal Editor</strong><br>导出前先体检模型与贴图，导入时自动归档目录，入库后无缝衔接资产质检与 LookDevSuite 棚检。</p>
 
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-<p align="center"><a href="https://github.com/Elviszhuoyu/DCC-AssetForge/releases/download/v0.2.0/DCC-AssetForge-v0.2.0-Win64.zip"><strong>下载 v0.2.0 · Windows 64 位</strong></a> · <a href="#快速开始">快速开始</a> · <a href="#工具界面">工具界面</a> · <a href="#兼容范围">兼容范围</a></p>
+<p align="center"><a href="https://github.com/Elviszhuoyu/DCC-AssetForge/releases/download/v0.3.0/DCC-AssetForge-v0.3.0-Win64.zip"><strong>下载 v0.3.0 · Windows 64 位</strong></a> · <a href="#快速开始">快速开始</a> · <a href="#工具界面">工具界面</a> · <a href="#兼容范围">兼容范围</a></p>
 
 ## 为什么做 DCC AssetForge
 
-一个道具在 Maya 里看着没问题，进 UE 才发现贴图接错了。回去改、再导一遍，接手的同事还得弄清楚这次用了哪套贴图、哪些地方已经检查过。做 AssetForge 时，我想省掉的就是这段来回。所以包体里会留下这次用的项目预设、贴图怎么接的记录和检查结果。交给同事，他们可以接着查。
+一个道具在 Maya 里看着没问题，进 UE 才发现贴图通道错配、目录杂乱，或者换个人接手时搞不清楚用了哪套规范、哪些问题已经修过。AssetForge 想省掉的就是这段反复返工和人工核对：
 
-- 团队可以共用一份 **JSON 项目预设**。模型怎么命名、面数上限是多少、要导到哪个目录，都写在这份文件里。Maya 查到有问题的面或边，可以点那条结果过去看。
-- 用 Substance 3D Painter 导出的 PBR 贴图，AssetForge 会按命名匹配基础色、法线和 ARM/ORM。在 UE 里先看目标目录和材质槽，导入时选了复用，符合条件的材质实例和贴图可以继续用。
-- 模型或贴图改好后，再跑一次「入库批审」，对照上轮看看问题解决了没有。最后到 UE 的视口里看一眼实际效果。
+- **统一团队规范与包体留痕**：团队共用一份 **JSON 项目预设**，把命名、面数/材质槽预算、目标路径和 PBR 通道规则写清楚。Maya 查出零面积面或零长度边可直接一键定位到具体组件；导出包体完整保留本次预设快照、贴图绑定与检查记录。
+- **DCC 导入与本地导入双通道**：既支持直接接收 Maya / Blender 导出的完整 AF 包体，也支持在 UE 里**直接从本地磁盘选择 FBX 与贴图文件**，按材质槽逐槽匹配或批量指认 PBR 贴图组、配置 22 项 UE 静态网格导入选项，并在写入后自动整理为 `SM_*` 根目录 + `Materials/` + `Textures/` 规范结构。
+- **资产质检与 LookDevSuite 棚检联动**：导入后直接进入「资产质检」复验网格、材质槽与贴图采样，支持多选管理历史包体与质检批次；配合 [LookDevSuite](https://github.com/Elviszhuoyu/LookDevSuite) 可一键将资产送入 18% 标准灰棚进行实时色彩与打光检查。
 
 ## 工具界面
 
-### Unreal Editor · 包体导入
+### Unreal Editor · DCC 导入
 
-选中包体，先看看资产会导到哪里、贴图会接到哪个材质槽。导入完成后，点回执上的按钮就能检查刚导进来的资产。
+工作台顶部按「导入来源（DCC 导入 / 本地导入）」与「资产质检」双分组排布。选中包体即可核对目标目录、贴图映射与导入策略，支持多选管理历史包体；写入完成后可从回执直接发起资产质检或送入 LookDevSuite 棚检。
 
-![UE 包体导入工作台，显示 1 个网格、21 张贴图和 7 个材质实例的成功回执](docs/images/unreal-import.png)
+![UE DCC 导入工作台 v0.3.0，展示双分组导航、包体来源管理与 SG552 导入详情](docs/images/unreal-import.png)
 
-这次导入 SG552，写入了 1 个网格、21 张贴图和 7 个材质实例。包体检查有 3 条提醒，0 项阻断。
+### Unreal Editor · 本地导入
+
+手头只有裸 FBX 和贴图时，可以直接在「本地导入」多选模型与贴图文件，可视化选择或新建 UE 目标目录、调整 22 项静态网格导入选项并逐槽核对 PBR 贴图匹配。导入完成后自动将材质实例归档至 `Materials/`、贴图归档至 `Textures/`。
+
+![UE 本地导入工作台 v0.3.0，展示 22 项静态网格导入选项与三槽 PBR 材质映射](docs/images/unreal-disk-import.png)
+
+### Unreal Editor · 资产质检与 LookDevSuite 棚检
+
+导入或修模后进入「资产质检」，对照项目预算检查网格与贴图，支持自定义分组、颜色标签与批量清理旧质检批次；点「LookDevSuite · 色彩与棚检」可将主模型直接送入标准棚，并可选自动最小化悬浮工作台让出视口。
+
+![UE 资产质检工作台 v0.3.0，展示全部通过状态、LookDevSuite 棚检状态条与历史批次管理](docs/images/unreal-review.png)
 
 ### Maya · 资产检查与贴图匹配
 
-左图查出了 3 条零长度边。点那条结果，Maya 就会选中对应的边。右图是「贴图匹配」，可以按材质槽核对基础色、法线和 ARM/ORM。
+左图查出了 3 条零长度边，点选问题行即可在 Maya 中选中对应的边。右图是「贴图匹配」，按材质槽核对基础色、法线和 ARM/ORM。
 
 <p align="center">
   <a href="docs/images/maya-panel-checks.png"><img src="docs/images/maya-panel-checks.png" width="43%" alt="Maya 独立检查面板，显示零长度边及组件定位操作"></a>
@@ -36,14 +46,6 @@
 </p>
 
 [查看 Maya 1920×1080 检查原图](docs/images/maya-workbench.png) · [查看 1920×1080 贴图匹配原图](docs/images/maya-texture-settings.png)
-
-### Unreal Editor · 入库批审
-
-改完以后重新检查一遍，可以和上轮结果对照，看看还有哪些问题没处理。
-
-![UE 入库批审工作台，117 项通过、0 项问题](docs/images/unreal-review.png)
-
-SG552 用了 7 个材质槽，包体起初给的上限是 5。演示时把这批的上限改成 8，再检查一遍，117 项全部通过。
 
 ### Blender · 基础导出（Beta）
 
@@ -67,26 +69,26 @@ SG552 用了 7 个材质槽，包体起初给的上限是 5。演示时把这批
 
 <p align="center"><a href="docs/images/installer-unreal.png"><img src="docs/images/installer-unreal.png" width="660" alt="独立 Windows 安装助手，显示 UE 引擎级安装页和预编译选项"></a></p>
 
-如果 Windows 弹出 SmartScreen，先确认文件是从这个仓库的发布页下载的，再点「更多信息」→「仍要运行」。[安装、手动安装与卸载指南](安装指南.md) · [下载 SHA-256 校验文件](https://github.com/Elviszhuoyu/DCC-AssetForge/releases/download/v0.2.0/DCC-AssetForge-v0.2.0-Win64.zip.sha256)
+如果 Windows 弹出 SmartScreen，先确认文件是从这个仓库的发布页下载的，再点「更多信息」→「仍要运行」。[安装、手动安装与卸载指南](安装指南.md) · [下载 SHA-256 校验文件](https://github.com/Elviszhuoyu/DCC-AssetForge/releases/download/v0.3.0/DCC-AssetForge-v0.3.0-Win64.zip.sha256)
 
 ### 第一次导出和导入
 
-1. 在 Maya 里选中道具，从「AssetForge」工具架打开 **AF**。先点「检查资产」，再点「检查并导出 Package」。Blender 的入口在 N 侧栏。
-2. 在 UE 工具栏点 **AF**，选刚才导出的包体，点「检查包体」。看清目标目录后再点「确认导入」。
-3. 从导入回执打开「入库批审」，核对网格、材质槽和贴图。最后在 UE 视口里看一眼道具的效果。
+1. **导出包体（或跳过直接本地导入）**：在 Maya 里选中道具，从「AssetForge」工具架打开 **AF**，先点「检查资产」，再点「检查并导出 Package」。Blender 入口在 3D 视图 N 侧栏。
+2. **在 UE 导入**：在 UE 工具栏点 **AF**，在「DCC 导入」选中包体并确认导入；若只有裸 FBX 与贴图，切换到「本地导入」直接多选文件、确认目录与贴图槽后导入。
+3. **质检与棚检**：从导入回执点「开始资产质检」核对网格、材质槽与贴图；若工程已安装 LookDevSuite，可直接点「LookDevSuite · 色彩与棚检」进入 18% 标准棚验收。
 
 ## 兼容范围
 
 | 软件 | 当前支持 | 实测情况 |
 | --- | --- | --- |
-| Maya 2022–2026 | Python 3，2022–2024 使用 PySide2，2025–2026 使用 PySide6 | Maya 2024.2 验证了拖放安装、工作台和贴图样例。其他版本按标准接口兼容，未逐版实测。 |
-| UE 5.8.4 / 5.6.1 Win64 | 两版提供对应构建的预编译插件 | UE 5.8.4 已走通引擎级安装后的真实导入和批审。UE 5.6.1 已验证候选版工程级安装、工作台和内置资源加载。 |
+| Maya 2022–2026 | Python 3，2022–2024 使用 PySide2，2025–2026 使用 PySide6 | Maya 2024.2 验证了拖放安装、工作台和 21 张贴图样例。其他版本按标准接口兼容，未逐版实测。 |
+| UE 5.8.4 / 5.6.1 Win64 | 两版提供对应构建的预编译插件 | UE 5.8.4 已完整走通 v0.3.0 全链路（DCC 导入、本地导入、自动分文件夹归档、资产质检、多选清理、LookDevSuite 棚检联动）。UE 5.6.1 已验证预编译构建与内置资源加载。 |
 | UE 5.3–5.8 其他构建 | 可选工程级源码安装，需要兼容的 Visual Studio C++ 编译工具和 Windows SDK | 尚未逐版测试。UE 5.3–5.5 可能读不出包里以 UE 5.6.1 保存的资源。 |
 | Blender 4.2 LTS 起 | 基础导出（Beta） | Blender 5.2.1 LTS 已验证安装、打开侧栏和卸载。 |
 | 3ds Max | 暂不支持 | — |
 
 ## 文档与许可
 
-[中文版使用手册](README.zh-CN.md) · [English guide](README.en.md) · [v0.2.0 发布说明](RELEASE_NOTES.md) · [反馈问题](https://github.com/Elviszhuoyu/DCC-AssetForge/issues)
+[中文版使用手册](README.zh-CN.md) · [English guide](README.en.md) · [v0.3.0 发布说明](RELEASE_NOTES.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/Elviszhuoyu/DCC-AssetForge/issues)
 
 开发者 **卓雨 / Elviszhuoyu**。代码与文档采用 **MIT License**，品牌素材的使用范围另有说明。[作者主页](https://work.zhuoyulabs.com) · [MIT License](LICENSE) · [品牌素材许可](BRAND_ASSET_POLICY.md)

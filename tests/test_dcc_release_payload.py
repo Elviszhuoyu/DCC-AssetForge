@@ -7,9 +7,27 @@ from zipfile import ZipFile
 from scripts import install_assetforge_maya as maya_install
 from scripts.build_dcc_install_payload import stage
 from scripts.audit_windows_assetforge_distribution import check_setup_executable
+from scripts.build_windows_assetforge_distribution import _validate_stock_material_references
+from asset_forge.unreal.material_package_schema import DEFAULT_TEXTURE_PATHS
 
 
 class DccReleasePayloadTest(unittest.TestCase):
+
+    def test_stock_master_requires_its_declared_color_normal_and_mask_defaults(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            materials = root / "Content" / "Materials"
+            materials.mkdir(parents=True)
+            pbr = materials / "M_AF_Opaque_PBR.uasset"
+            pbr.write_bytes(b"/Engine/EngineResources/DefaultTexture")
+            with self.assertRaisesRegex(ValueError, "5.6.1.*M_AF_Opaque_PBR.*T_AF_Default_Normal"):
+                _validate_stock_material_references(root, "5.6.1")
+            roles = ("base_color", "normal", "packed_arm")
+            pbr.write_bytes(b"\0".join(DEFAULT_TEXTURE_PATHS[key].encode("ascii") for key in roles))
+            painter = materials / "M_AF_Props_Opaque_Master.uasset"
+            painter.write_bytes(b"\0".join(DEFAULT_TEXTURE_PATHS[key].encode("ascii")
+                                             for key in (*roles, "emissive", "imperfection_mask")))
+            _validate_stock_material_references(root, "5.6.1")
 
     def test_public_setup_rejects_legacy_launcher_or_32bit_payload(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -32,13 +50,13 @@ class DccReleasePayloadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory).resolve()
             package = stage(output)
-            self.assertEqual(package["version"], "0.2.0")
+            self.assertEqual(package["version"], "0.3.0")
             self.assertTrue(Path(package["maya"]).is_file())
 
             maya_root = output / "Payload" / "Maya"
             version, files = maya_install._payload_paths(maya_root)
             names = {path.relative_to(maya_root).as_posix() for path in files}
-            self.assertEqual(version, "0.2.0")
+            self.assertEqual(version, "0.3.0")
             self.assertIn("Plugins/AssetForge/Resources/Workbench/web/THIRD-PARTY.txt", names)
             self.assertIn("Plugins/AssetForge/Resources/Workbench/brand/af_shelf.png", names)
             self.assertNotIn("integrations/maya_mcp_runtime/AGENTS.md", names)

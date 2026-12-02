@@ -28,7 +28,7 @@ class TestUnrealDistributionInstaller(unittest.TestCase):
         for relative in installer.REQUIRED_FILES:
             self._write(self.payload / relative)
         self._write(self.payload / "AssetForge.uplugin",
-                    {"VersionName": installer.RELEASE_VERSION, "Version": 2,
+                    {"VersionName": installer.RELEASE_VERSION, "Version": installer.RELEASE_PLUGIN_VERSION,
                      "EngineVersion": "5.8.0", "Installed": True})
         self._write(self.payload / installer.MODULES_FILE,
                     {"BuildId": installer.BUILD_ID,
@@ -204,7 +204,7 @@ class TestUnrealDistributionInstaller(unittest.TestCase):
         (source / installer.MODULES_FILE).unlink()
         self._write(source / installer.SOURCE_RULES)
         self._write(source / "AssetForge.uplugin", {
-            "Version": 2, "VersionName": installer.RELEASE_VERSION, "FriendlyName": "DCC AssetForge",
+            "Version": installer.RELEASE_PLUGIN_VERSION, "VersionName": installer.RELEASE_VERSION, "FriendlyName": "DCC AssetForge",
         })
         self._write(self.modules, {"BuildId": "other-patch"})
         failed = installer.plan_install(self.project, multi)

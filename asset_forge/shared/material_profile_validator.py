@@ -7,6 +7,8 @@ import os
 
 from asset_forge.shared.constants import CHECK_STATUS_INFO, CHECK_STATUS_PASS, CHECK_STATUS_WARNING
 from asset_forge.shared.material_profile_schema import resolve_material_profile
+from asset_forge.shared.texture_metadata import read_texture_metadata
+from asset_forge.shared.texture_quality_rules import default_texture_policy, evaluate_texture
 
 
 SUPPORTED_TEXTURE_EXTENSIONS = set([".png", ".tga", ".tif", ".tiff", ".exr"])
@@ -85,17 +87,18 @@ def validate_packed_texture_channel_rules(material_profile):
     }
 
 
-def validate_material_texture_quality(material_profile, textures):
-    """Validate texture quality metadata from manifest/profile without heavy image deps."""
+def validate_material_texture_quality(material_profile, textures, package_dir=None):
+    """Check copied textures when available and retain manifest checks for legacy packages."""
     profile = resolve_material_profile(material_profile)
     textures = list(textures or [])
     rule_lookup = dict((rule.get("usage", ""), rule) for rule in profile.get("texture_rules", []))
-    checks = []
-    checks.extend(_texture_count_checks(profile, textures))
+    package_root = os.path.realpath(package_dir) if package_dir else None
+    policy = default_texture_policy(profile) if package_root else None
+    checks = _texture_count_checks(profile, textures)
     for texture in textures:
         rule = rule_lookup.get(texture.get("usage", ""))
         checks.extend(_texture_file_checks(texture, rule))
-        checks.extend(_texture_dimension_checks(texture))
+        checks.extend(_source_texture_checks(texture, policy, package_root))
         checks.extend(_texture_profile_expectation_checks(texture, rule))
 
     if not checks:
@@ -117,6 +120,86 @@ def validate_material_texture_quality(material_profile, textures):
         "warning_count": len(warnings),
         "warning_usages": [item.get("usage", "") for item in warnings if item.get("usage")],
     }
+
+
+def _source_texture_checks(texture, policy, package_root):
+    path = _texture_path(texture)
+    usage = texture.get("usage", "")
+    header = _read_package_texture_header(texture, package_root)
+    if not header or header.get("header_status") != "valid":
+        explanation = header.get("header_message") if header else "包内没有可读取的 PNG 或 TGA 文件。"
+        return _texture_dimension_checks(texture) + [
+            _texture_check(
+                "texture_source_unverified", CHECK_STATUS_INFO, usage, path,
+                "源位深与通道待核实。" + explanation,
+            )
+        ]
+
+    checks = []
+    declared = _texture_dimensions(texture)
+    measured = (header["width"], header["height"])
+    if all(declared) and declared != measured:
+        note = " 请重新导出包体。"
+        if any(dimension > 0 and not _is_power_of_two(dimension) for dimension in declared):
+            note = " 包体记录的尺寸也不符合 2 的幂规范，请重新导出包体。"
+        checks.append(_texture_check(
+            "texture_dimensions_declaration", CHECK_STATUS_WARNING, usage, path,
+            "包体记录为 {0} × {1}，文件实测为 {2} × {3}。".format(*declared, *measured) + note,
+            actual=list(measured), expected=list(declared),
+        ))
+    result = evaluate_texture(header, usage, policy)
+    common_ids = {
+        "texture.dimensions": "texture_dimensions",
+        "texture.bit_depth": "texture_bit_depth",
+        "texture.channels": "texture_channels",
+        "texture.channel_mapping": "texture_channel_mapping",
+        "texture.source_encoding": "texture_source_encoding",
+    }
+    for check in result["checks"]:
+        check_id = common_ids.get(check["rule_id"])
+        if check["rule_id"] == "texture.format" and check["status"] != "pass":
+            check_id = "texture_source_format"
+        if not check_id:
+            continue
+        # Package quality follows its existing warning policy. The strict gate can block warnings.
+        status = {
+            "pass": CHECK_STATUS_PASS,
+            "unknown": CHECK_STATUS_INFO,
+            "warning": CHECK_STATUS_WARNING,
+            "error": CHECK_STATUS_WARNING,
+        }[check["status"]]
+        message = check["message"]
+        name = os.path.basename(path)
+        if status == CHECK_STATUS_WARNING:
+            message = "{0}　{1} 实际为 {2}，预期为 {3}。{4}".format(
+                name, message, check["actual"], check["expected"], check["next_action"],
+            )
+        elif status == CHECK_STATUS_INFO:
+            message = name + "　" + message
+        checks.append(_texture_check(
+            check_id, status, usage, path, message, actual=check["actual"], expected=check["expected"],
+        ))
+    return checks
+
+
+def _read_package_texture_header(texture, package_root):
+    path = texture.get("package_path")
+    if not package_root or not texture.get("copied") or not isinstance(path, str) or not path:
+        return None
+    if "\0" in path or os.path.splitext(path)[1].lower() not in (".png", ".tga"):
+        return None
+    candidate = os.path.abspath(os.path.join(package_root, path))
+    real_candidate = os.path.realpath(candidate)
+    if _inside_package(real_candidate, package_root) and os.path.isfile(real_candidate):
+        return read_texture_metadata(real_candidate)
+    return None
+
+
+def _inside_package(path, root):
+    try:
+        return os.path.normcase(os.path.commonpath((root, path))) == os.path.normcase(root)
+    except ValueError:
+        return False
 
 
 def _channel_checks(rule, channels):

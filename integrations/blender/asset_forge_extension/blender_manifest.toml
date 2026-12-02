@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "asset_forge"
-version = "0.2.0"
+version = "0.3.0"
 name = "DCC AssetForge"
 tagline = "Auditable static-prop workflow from DCC tools to Unreal"
 maintainer = "卓雨 (Elviszhuoyu)"

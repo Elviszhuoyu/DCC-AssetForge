@@ -32,9 +32,9 @@ class UnrealEditorGateCppTest(unittest.TestCase):
         self.assertIn("AssetForge.Review", source)
         self.assertIn("SWidgetSwitcher", source)
 
-    def test_mode_labels_share_the_active_page_and_keep_both_scopes_visible(self):
+    def test_mode_labels_share_the_active_page_and_keep_all_scopes_visible(self):
         shell = self.source.split("class SWorkbench : ", 1)[1].split("static TWeakPtr<SWorkbench>", 1)[0]
-        for title in ("包体导入", "入库批审", "DCC → UE", "UE 存量体检"):
+        for title in ("包体导入", "从磁盘导入", "入库批审", "DCC → UE", "本地文件预检", "UE 存量体检"):
             self.assertIn('"' + title + '"', shell)
         self.assertIn(".OnClicked_Lambda([this, Page](){ Show(Page);", shell)
         self.assertNotIn("OnValueChanged", shell)
@@ -42,7 +42,7 @@ class UnrealEditorGateCppTest(unittest.TestCase):
         self.assertNotIn("Show(0)", open_workbench)
         self.assertIn("ActivePage() == Page", shell)
         self.assertIn("FStyleColors::Primary", shell)
-        self.assertIn("Pages->SetActiveWidgetIndex(Page)", shell)
+        self.assertIn("Pages->SetActiveWidgetIndex(static_cast<int32>(Page))", shell)
 
     def test_batch_confirm_consumes_click_and_defers_python_until_busy_is_visible(self):
         review = REVIEW_SOURCE.read_text(encoding="utf-8")
@@ -84,7 +84,7 @@ class UnrealEditorGateCppTest(unittest.TestCase):
         workbench = self.source.split("class SWorkbench : public SCompoundWidget", 1)[1]
         top_bar = workbench.split("void Construct(", 1)[1].split("void Show(", 1)[0]
         self.assertLess(top_bar.index("GateVersionLabel"), top_bar.index('Tag(TEXT("Workbench.Settings"))'))
-        for label in ("通用偏好", "清理缓存", "清理历史缓存与日志", "关于", "DCC AssetForge v0.2.0", "前往 GitHub Releases 检查更新"):
+        for label in ("通用偏好", "清理缓存", "清理历史缓存与日志", "关于", "DCC AssetForge v0.3.0", "前往 GitHub Releases 检查更新"):
             self.assertIn(label, workbench)
         self.assertIn("FEngineVersion::Current()", workbench)
         self.assertIn("https://github.com/Elviszhuoyu/DCC-AssetForge/releases", workbench)
