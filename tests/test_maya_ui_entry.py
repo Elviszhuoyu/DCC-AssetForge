@@ -56,25 +56,30 @@ class MayaUiEntryTest(unittest.TestCase):
     def test_maya_icon_assets_are_pre_scaled_for_maya_controls(self):
         resource_dir = Path(__file__).resolve().parents[1] / "Plugins" / "AssetForge" / "Resources"
 
-        expected_sizes = {"IconMayaHeader.png": (48, 48), "IconMayaShelf.png": (32, 32), "IconMayaMcpShelf.png": (32, 32)}
+        expected_sizes = {
+            "IconMayaHeader.png": (48, 48),
+            "IconMayaShelf.png": (32, 32),
+            "IconMayaMcpShelf.png": (32, 32),
+            "IconToolbar.png": (64, 64),
+            "Icon128.png": (128, 128),
+        }
         for filename, expected_size in expected_sizes.items():
             with Image.open(resource_dir / filename) as image:
                 self.assertEqual(image.size, expected_size)
 
-        expected_accents = {
-            "IconMayaShelf.png": (49, 211, 132, 255),
-            "IconMayaMcpShelf.png": (54, 186, 230, 255),
-        }
-        for filename, accent in expected_accents.items():
+        for filename in ("IconMayaShelf.png", "IconMayaMcpShelf.png"):
             with Image.open(resource_dir / filename) as image:
                 rgba = image.convert("RGBA")
-                for x in range(32):
-                    for y in range(29, 32):
-                        self.assertEqual(rgba.getpixel((x, y)), accent)
-                large_letter_pixels = self._bright_pixel_count(rgba, 4, 8, 18, 27)
-                suffix_pixels = self._bright_pixel_count(rgba, 18, 3, 29, 14)
-                self.assertGreaterEqual(large_letter_pixels, 45)
-                self.assertGreaterEqual(suffix_pixels, 8)
+                # Unified stroked AF icon: crisp bright AF letterform + closed white stroke + accent dot
+                letter_pixels = self._bright_pixel_count(rgba, 6, 8, 25, 24)
+                self.assertGreaterEqual(letter_pixels, 35)
+                dot_pixels = sum(
+                    1
+                    for y in range(16, 26)
+                    for x in range(18, 28)
+                    if rgba.getpixel((x, y))[3] > 80 and rgba.getpixel((x, y))[2] > rgba.getpixel((x, y))[0] + 40
+                )
+                self.assertGreaterEqual(dot_pixels, 2)
 
     def _bright_pixel_count(self, image, x0, y0, x1, y1):
         return sum(

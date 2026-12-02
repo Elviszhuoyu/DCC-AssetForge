@@ -56,6 +56,15 @@ def _copy_unreal_runtime(plugin):
             target = plugin / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(resource, target)
+    for ue_src, ue_dst in (
+        ("Resources/UnrealWorkbench/assetforge_icon.png", "Resources/Icon128.png"),
+        ("Resources/UnrealWorkbench/assetforge_toolbar.png", "Resources/Workbench/brand/af_shelf.png"),
+    ):
+        icon_file = src / ue_src
+        if icon_file.is_file():
+            dst_file = plugin / ue_dst
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(icon_file, dst_file)
     runtime = plugin / "Content" / "Python"
     runtime.mkdir(parents=True)
     shutil.copyfile(src / "Content" / "Python" / "init_unreal.py", runtime / "init_unreal.py")
@@ -67,24 +76,53 @@ def _copy_unreal_runtime(plugin):
         shutil.copyfile(REPO_ROOT / name, plugin / name)
 
 
+def _validate_stock_material_references(stock, version):
+    from asset_forge.unreal.material_package_schema import DEFAULT_TEXTURE_PATHS
+
+    pbr_roles = ("base_color", "normal", "packed_arm")
+    masters = {
+        "M_AF_Opaque_PBR": pbr_roles,
+        "M_AF_Props_Opaque_Master": pbr_roles + ("emissive", "imperfection_mask"),
+    }
+    for master, roles in masters.items():
+        package = stock / "Content" / "Materials" / (master + ".uasset")
+        data = package.read_bytes()
+        missing = []
+        for role in roles:
+            default = DEFAULT_TEXTURE_PATHS[role]
+            if not any(default.encode(encoding) in data for encoding in ("ascii", "utf-16-le")):
+                missing.append(default.rsplit("/", 1)[-1])
+        if missing:
+            raise ValueError(
+                f"UE {version} stock {master} is missing default texture references: {', '.join(missing)}"
+            )
+
+
 def stage_unreal(stage, binary_roots, stock_roots, source_stock):
     """Copy only the listed stock assets and verified Win64 Editor outputs."""
     from asset_forge.unreal.distribution_installer import stock_asset_files
+    from asset_forge.unreal.web_workbench_host import WIDGET_FILE
     from scripts.verify_unreal_release_binary import verify_dll
 
     expected_assets = sorted(stock_asset_files())
     source_descriptor = REPO_ROOT / "Plugins" / "AssetForge" / "AssetForge.uplugin"
+    release_stock = dict(stock_roots, Source=source_stock)
+    for version in (*UNREAL_RELEASES, "Source"):
+        _validate_stock_material_references(release_stock[version], version)
     unreal = stage / "Payload" / "Unreal"
     unreal.mkdir(parents=True, exist_ok=False)
     for version in (*UNREAL_RELEASES, "Source"):
         plugin = unreal / version / "AssetForge"
         _copy_unreal_runtime(plugin)
         descriptor = json.loads(source_descriptor.read_text(encoding="utf-8"))
-        stock = source_stock if version == "Source" else stock_roots[version]
+        stock = release_stock[version]
         for name in expected_assets:
             target = plugin / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(stock / name, target)
+        widget = plugin / WIDGET_FILE
+        widget.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source_descriptor.parent / WIDGET_FILE, widget)
 
         if version == "Source":
             shutil.copytree(source_descriptor.parent / "Source", plugin / "Source")
@@ -146,6 +184,8 @@ def build_setup(cache):
 
 
 def stage_files(stage, *, include_checksums=True):
+    from asset_forge.unreal.web_workbench_host import WIDGET_FILE, WORKBENCH_RUNTIME_FILES
+
     if (stage / INSTALLER_RUNTIME).exists():
         raise ValueError("Cannot publish the retired installer runtime directory")
     unreal = "Payload/Unreal"
@@ -164,6 +204,9 @@ def stage_files(stage, *, include_checksums=True):
             plugin + "/Binaries/Win64/UnrealEditor-AssetForgeEditor.dll",
             plugin + "/" + UNREAL_STOCK_SAMPLE,
         ))
+    for version in (*UNREAL_RELEASES, "Source"):
+        plugin = f"{unreal}/{version}/AssetForge"
+        required.extend(plugin + "/" + path for path in (WIDGET_FILE, *WORKBENCH_RUNTIME_FILES))
     source_payload = stage / unreal / "Source" / "AssetForge"
     if (source_payload / "Binaries").exists() or (source_payload / "Intermediate").exists():
         raise ValueError("The source payload contains build outputs")

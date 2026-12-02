@@ -12,8 +12,11 @@ import stat
 import subprocess
 import tempfile
 
+from asset_forge.unreal.web_workbench_host import WIDGET_FILE, WORKBENCH_RUNTIME_FILES
 
-RELEASE_VERSION = "0.2.0"
+
+RELEASE_VERSION = "0.3.0"
+RELEASE_PLUGIN_VERSION = 3
 ENGINE_VERSION = (5, 8, 4)
 # The plugin manager compares the descriptor with the engine ABI compatibility floor.
 PLUGIN_COMPATIBLE_ENGINE_VERSION = "5.8.0"
@@ -49,6 +52,10 @@ REQUIRED_FILES = stock_asset_files() | frozenset((
     "Content/Python/asset_forge/__init__.py",
     "Content/Python/asset_forge/unreal/editor_menu.py",
     "Content/Python/asset_forge/unreal/review_workbench.py",
+    "Content/Python/asset_forge/unreal/web_workbench.py",
+    "Content/Python/asset_forge/unreal/web_workbench_host.py",
+    "Content/Python/asset_forge/unreal/web_workbench_files.py",
+    "Content/Python/asset_forge/unreal/web_workbench_library.py",
     "Content/Python/asset_forge/shared/__init__.py",
     "Content/Python/config/import_presets.json",
     "Content/Python/config/material_profiles.json",
@@ -60,6 +67,8 @@ REQUIRED_FILES = stock_asset_files() | frozenset((
     "BRAND_ASSET_POLICY.md",
     "Config/FilterPlugin.ini",
     "Content/Python/config/project_settings.example.json",
+    WIDGET_FILE,
+    *WORKBENCH_RUNTIME_FILES,
 ))
 
 
@@ -135,7 +144,7 @@ def payload_file_allowed(relative, source=False):
     if relative.startswith("Content/Python/asset_forge/"):
         return relative.endswith(".py") and "/__pycache__/" not in relative
     return relative.startswith("Resources/") and Path(relative).suffix in (
-        ".png", ".html", ".css", ".js", ".txt",
+        ".png", ".svg", ".html", ".css", ".js", ".txt",
     )
 
 
@@ -377,7 +386,7 @@ def _payload_files(root, engine, source):
     if required - files.keys():
         raise InstallProblem("UE 插件文件不完整。请重新解压完整发行包。")
     descriptor = _decode_object(files["AssetForge.uplugin"].read_bytes(), "AssetForge 插件描述")
-    if descriptor.get("VersionName") != RELEASE_VERSION or descriptor.get("Version") != 2:
+    if descriptor.get("VersionName") != RELEASE_VERSION or descriptor.get("Version") != RELEASE_PLUGIN_VERSION:
         raise InstallProblem("AssetForge 插件版本与安装助手不匹配。请重新解压同一份发行包。")
     if source:
         if descriptor.get("EngineVersion") or descriptor.get("Installed"):

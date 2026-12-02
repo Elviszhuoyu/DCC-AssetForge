@@ -31,6 +31,16 @@ class ReviewWorkbenchTest(unittest.TestCase):
         self.assertEqual(self.ui.selected, "/Game/C")
         self.assertEqual(self.ui.view()["batch_id"], self.report["review_id"])
 
+    def test_stock_profile_is_available_with_legacy_installed_presets(self):
+        from asset_forge.unreal.review_workbench import ReviewWorkbench
+
+        with patch("asset_forge.unreal.asset_review.get_material_profile", return_value=None), \
+                patch("asset_forge.unreal.review_workbench.material_profile_names", return_value=[]):
+            workbench = ReviewWorkbench(self.ui.ue, self.ui.root)
+        stock = workbench.view()["stock_policy"]
+        self.assertEqual(stock["profile"], "Props_Opaque_PBR")
+        self.assertEqual(stock["profiles"][0]["id"], stock["profile"])
+
     def test_stock_rule_settings_show_enforced_limits_and_affect_only_a_new_stock_scan(self):
         self.assertIn("50,000", self.ui.view()["stock_policy"]["limits"])
         self.ui.act("rules_platform", "mobile")

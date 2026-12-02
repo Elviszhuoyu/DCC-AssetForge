@@ -179,6 +179,7 @@ public:
         else if (Action == TEXT("preview")) BusyText = TEXT("正在读取贴图和受影响引用…");
         else if (Action == TEXT("recheck")) BusyText = TEXT("正在复验当前资产…");
         else if (Action == TEXT("rules_batch_budget")) BusyText = TEXT("正在按新预算复验本批次…");
+        else if (Action == TEXT("lookdev")) BusyText = TEXT("正在打开标准棚…");
         else if (Action == TEXT("scan") || Action == TEXT("folders") || Action == TEXT("imported"))
             BusyText = TEXT("正在检查资产…");
         if (BusyText.IsEmpty())
@@ -758,6 +759,27 @@ private:
                 .ToolTipText(FText::FromString(TEXT("在内容浏览器中选中当前静态网格")))
                 .OnClicked_Lambda([this, Path](){ return LocateInContentBrowser(Path); })
                 [ActionLabel(TEXT("在内容浏览器定位"),TEXT("Icons.BrowseContent"))]];
+        const TSharedPtr<FJsonObject>* Studio = nullptr;
+        if (State.IsValid() && State->TryGetObjectField(TEXT("lookdev"), Studio) && Studio && Studio->IsValid())
+        {
+            const bool bStudioReady = Str(*Studio, TEXT("status")) == TEXT("ready");
+            const FText StudioHint = FText::FromString(Str(*Studio, TEXT("message")));
+            Actions->AddSlot()
+            [
+                SNew(SBox).ToolTipText(StudioHint)
+                [
+                    SNew(SButton).Tag(TEXT("Review.LookDev"))
+                    .IsEnabled_Lambda([this, bStudioReady](){ return bStudioReady && PendingAction.IsEmpty(); })
+                    .ToolTipText(StudioHint)
+                    .OnClicked_Lambda([this, Path]()
+                    {
+                        Run(TEXT("lookdev"), Path);
+                        return FReply::Handled();
+                    })
+                    [ActionLabel(TEXT("送入标准棚"), TEXT("Icons.Visible"))]
+                ]
+            ];
+        }
         return SNew(SBorder).Padding(12,9).BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
             [SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)

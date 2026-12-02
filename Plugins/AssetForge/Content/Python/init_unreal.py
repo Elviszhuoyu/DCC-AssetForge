@@ -121,6 +121,18 @@ def _register_tool_menu():
             if menus is not None:
                 register_review_menus(unreal, menus, native_workbench=True)
                 menus.refresh_all_widgets()
+                from asset_forge.unreal.web_workbench_host import MENU_COMMAND, schedule_workbench_entries
+
+                # Mount the LookDevSuite-aligned workbench onto the native AF entry points by default.
+                # Keep AssetForge.OpenGate and ASSET_FORGE_NATIVE_WORKBENCH=1 available for baseline comparison.
+                if (os.environ.get("ASSET_FORGE_NATIVE_WORKBENCH") != "1"
+                        and schedule_workbench_entries(unreal)):
+                    return {
+                        "status": "scheduled",
+                        "registered": [],
+                        "issues": [],
+                        "command": MENU_COMMAND,
+                    }
         return {
             "status": "skipped",
             "registered": [],

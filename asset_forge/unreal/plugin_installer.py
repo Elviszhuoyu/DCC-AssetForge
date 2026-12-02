@@ -175,7 +175,21 @@ class UnrealPluginInstaller(object):
                 target_path = os.path.join(target_root, file_name)
                 shutil.copy2(source_path, target_path)
                 copied.append(self._norm(target_path))
+        self._apply_unreal_dedicated_icons(target_dir)
         return copied
+
+    def _apply_unreal_dedicated_icons(self, target_dir):
+        """Map UE-dedicated icons inside the installed UE plugin without altering Maya/Blender source icons."""
+        icon_map = (
+            (os.path.join("Resources", "UnrealWorkbench", "assetforge_icon.png"), os.path.join("Resources", "Icon128.png")),
+            (os.path.join("Resources", "UnrealWorkbench", "assetforge_toolbar.png"), os.path.join("Resources", "Workbench", "brand", "af_shelf.png")),
+        )
+        for src_rel, dst_rel in icon_map:
+            src_path = os.path.join(self.source_plugin_dir, src_rel)
+            if os.path.isfile(src_path):
+                dst_path = os.path.join(target_dir, dst_rel)
+                os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+                shutil.copy2(src_path, dst_path)
 
     def _planned_plugin_files(self, target_dir, include_source=False):
         return [

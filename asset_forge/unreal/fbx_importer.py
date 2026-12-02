@@ -43,20 +43,24 @@ class UnrealStaticMeshFbxImporter(object):
                 raise RuntimeError("同名 Static Mesh 已存在：{0}".format(target_asset_path))
 
         unreal = self.unreal
-        task = unreal.AssetImportTask()
-        set_unreal_property(task, "filename", manifest["fbx_path"])
-        set_unreal_property(task, "destination_path", sanitize_unreal_package_path(manifest["target_path"]))
-        set_unreal_property(task, "destination_name", manifest.get("asset_name", ""))
-        set_unreal_property(task, "automated", True)
-        set_unreal_property(task, "replace_existing", strategy == MESH_STRATEGY_OVERWRITE)
-        set_unreal_property(task, "save", True)
-        set_unreal_property(task, "options", self._build_fbx_import_ui(manifest, preset))
-
+        task = self.build_task(manifest, preset, replace_existing=strategy == MESH_STRATEGY_OVERWRITE)
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         imported = self._resolve_imported_assets(task, target_asset_path)
         self._record_policy(target_asset_path, strategy, "imported", "Static Mesh 已执行 FBX 导入。")
         self._apply_static_mesh_policy(manifest, imported)
         return imported
+
+    def build_task(self, manifest, preset, replace_existing=False, save=True):
+        unreal = self.unreal
+        task = unreal.AssetImportTask()
+        set_unreal_property(task, "filename", manifest["fbx_path"])
+        set_unreal_property(task, "destination_path", sanitize_unreal_package_path(manifest["target_path"]))
+        set_unreal_property(task, "destination_name", manifest.get("asset_name", ""))
+        set_unreal_property(task, "automated", True)
+        set_unreal_property(task, "replace_existing", replace_existing)
+        set_unreal_property(task, "save", save)
+        set_unreal_property(task, "options", self._build_fbx_import_ui(manifest, preset))
+        return task
 
     def plan_fbx_import_options(self, manifest, preset):
         """Create a reportable Static Mesh FBX import option plan.

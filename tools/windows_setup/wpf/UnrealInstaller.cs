@@ -56,7 +56,8 @@ namespace AssetForge.Setup
 
     internal sealed class UnrealInstaller
     {
-        private const string ReleaseVersion = "0.2.0";
+        private const string ReleaseVersion = "0.3.0";
+        private const int ReleasePluginVersion = 3;
         private const string PluginName = "AssetForge";
         private const string PluginFile = "AssetForge.uplugin";
         private const string ModuleName = "AssetForgeEditor";
@@ -67,7 +68,7 @@ namespace AssetForge.Setup
         private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
         private static readonly string[] SourceExtensions = { ".cs", ".cpp", ".h", ".inl" };
-        private static readonly string[] ResourceExtensions = { ".png", ".html", ".css", ".js", ".txt" };
+        private static readonly string[] ResourceExtensions = { ".png", ".svg", ".html", ".css", ".js", ".txt" };
         private static readonly Regex NumericVersion = new Regex(@"^\d+\.\d+(?:\.\d+)?$");
         private static readonly Regex ProjectArguments = new Regex(@"(?:[^\s""]+|""[^""]*"")+");
         // Match the public payload contract maintained by distribution_installer.py.
@@ -78,11 +79,24 @@ namespace AssetForge.Setup
             "Content/Python/asset_forge/__init__.py",
             "Content/Python/asset_forge/unreal/editor_menu.py",
             "Content/Python/asset_forge/unreal/review_workbench.py",
+            "Content/Python/asset_forge/unreal/web_workbench.py",
+            "Content/Python/asset_forge/unreal/web_workbench_host.py",
+            "Content/Python/asset_forge/unreal/web_workbench_files.py",
+            "Content/Python/asset_forge/unreal/web_workbench_library.py",
             "Content/Python/asset_forge/shared/__init__.py",
             "Content/Python/config/import_presets.json",
             "Content/Python/config/material_profiles.json",
             "Content/Python/config/project_rules.json",
             "Content/Python/config/project_settings.example.json",
+            "Content/UI/EUW_AssetForge.uasset",
+            "Resources/UnrealWorkbench/index.html",
+            "Resources/UnrealWorkbench/workbench.css",
+            "Resources/UnrealWorkbench/workbench.js",
+            "Resources/UnrealWorkbench/library.js",
+            "Resources/UnrealWorkbench/library.css",
+            "Resources/UnrealWorkbench/lookdevsuite.png",
+            "Resources/UnrealWorkbench/assetforge_icon.png",
+            "Resources/UnrealWorkbench/assetforge_toolbar.png",
             "Resources/Workbench/brand/af_shelf.png", "LICENSE", "NOTICE.md",
             "THIRD_PARTY_NOTICES.md", "BRAND_ASSET_POLICY.md", "Config/FilterPlugin.ini",
             "Content/MaterialInstances/MI_AF_Character_Default.uasset",
@@ -602,7 +616,7 @@ namespace AssetForge.Setup
             if (!required.IsSubsetOf(files.Keys))
                 throw new InstallProblem("UE 插件文件不完整。请重新解压完整发行包。");
             var descriptor = ReadObject(files[PluginFile], "AssetForge 插件描述");
-            if (StringValue(descriptor, "VersionName") != ReleaseVersion || !Equals(Value(descriptor, "Version"), 2))
+            if (StringValue(descriptor, "VersionName") != ReleaseVersion || !Equals(Value(descriptor, "Version"), ReleasePluginVersion))
                 throw new InstallProblem("AssetForge 插件版本与安装助手不匹配。请重新解压同一份发行包。");
             if (source)
             {

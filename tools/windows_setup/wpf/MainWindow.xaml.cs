@@ -118,13 +118,36 @@ namespace AssetForge.Setup
             await Work(busyMessage, false, ProbeAll);
         }
 
+        private static readonly Brush MintBg = FrozenBrush(19, 41, 38);
+        private static readonly Brush MintBorder = FrozenBrush(36, 92, 84);
+        private static readonly Brush MintText = FrozenBrush(94, 234, 212);
+        private static readonly Brush NeutralBadgeBg = FrozenBrush(34, 34, 34);
+        private static readonly Brush NeutralBadgeBorder = FrozenBrush(56, 56, 56);
+        private static readonly Brush NeutralBadgeText = FrozenBrush(154, 154, 154);
+        private static readonly Brush DimBadgeBg = FrozenBrush(28, 28, 28);
+        private static readonly Brush DimBadgeBorder = FrozenBrush(44, 44, 44);
+        private static readonly Brush DimBadgeText = FrozenBrush(110, 110, 110);
+        private static readonly Brush DotReady = FrozenBrush(45, 212, 191);
+        private static readonly Brush DotWarn = FrozenBrush(234, 179, 8);
+        private static readonly Brush DotIdle = FrozenBrush(138, 138, 138);
+
+        private static Brush FrozenBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
         private sealed class EngineOption
         {
             public UnrealEngine Engine { get; set; }
             public UnrealPlan Plan { get; set; }
             public string Name { get { return "UE " + Engine.Version; } }
             public string Path { get { return Engine.Root; } }
-            public string Badge { get { return Plan.Ready ? "预编译直装" : Plan.SourceAvailable ? "源码安装" : "暂无匹配"; } }
+            public string Badge { get { return Plan.Ready ? "预编译直装" : Plan.SourceAvailable ? "仅工程源码" : "暂无匹配"; } }
+            public Brush BadgeBackground { get { return Plan.Ready ? MintBg : Plan.SourceAvailable ? NeutralBadgeBg : DimBadgeBg; } }
+            public Brush BadgeBorder { get { return Plan.Ready ? MintBorder : Plan.SourceAvailable ? NeutralBadgeBorder : DimBadgeBorder; } }
+            public Brush BadgeForeground { get { return Plan.Ready ? MintText : Plan.SourceAvailable ? NeutralBadgeText : DimBadgeText; } }
             public bool IsSelected { get; set; }
             public bool IsEnabled { get { return Plan.Ready || Plan.CanUninstall; } }
         }
@@ -277,6 +300,8 @@ namespace AssetForge.Setup
                         issue = unrealOccupancy;
                     else if (!install && selected.Length > 0)
                         issue = selected[0].Plan.Message;
+                    else if (install && string.IsNullOrEmpty(issue))
+                        issue = "已就绪：" + string.Join(" / ", selected.Select(item => item.Name)) + " 预编译直装";
                     else if (engines.Count == 0 && !busy)
                         issue = "暂未检测到 UE。可使用「查找引擎文件夹」。";
                 }
@@ -321,6 +346,7 @@ namespace AssetForge.Setup
             UninstallButton.IsEnabled = !busy && remove;
             foreach (var control in new[] { FindEngineButton, FindProjectButton, FindMayaButton, FindBlenderButton, RefreshButton })
                 control.IsEnabled = !busy;
+            StatusDot.Fill = busy ? DotIdle : install ? DotReady : !string.IsNullOrEmpty(issue) ? DotWarn : DotIdle;
             SetText(StatusText, busy ? busyMessage : !string.IsNullOrEmpty(notice) ? notice : !string.IsNullOrEmpty(issue) ? issue : "请选择要安装的软件和位置。");
         }
 
@@ -339,7 +365,7 @@ namespace AssetForge.Setup
             if (action == "MayaFallbackButton" || action == "BlenderFallbackButton")
             {
                 Reveal(action == "MayaFallbackButton" ? Path.Combine(distribution, "Install_DCC_AssetForge_Maya.py")
-                    : Path.Combine(distribution, "Payload", "Blender", "DCC-AssetForge-Blender-v0.2.0.zip"));
+                    : Path.Combine(distribution, "Payload", "Blender", "DCC-AssetForge-Blender-v0.3.0.zip"));
                 return;
             }
             if (busy) return;

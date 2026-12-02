@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 2,
-  "VersionName": "0.2.0",
+  "Version": 3,
+  "VersionName": "0.3.0",
   "FriendlyName": "DCC AssetForge",
   "Description": "DCC AssetForge review gate for auditable static-prop packages.",
   "Category": "Pipeline",
@@ -16,6 +16,10 @@
     },
     {
       "Name": "EditorScriptingUtilities",
+      "Enabled": true
+    },
+    {
+      "Name": "WebBrowserWidget",
       "Enabled": true
     }
   ],

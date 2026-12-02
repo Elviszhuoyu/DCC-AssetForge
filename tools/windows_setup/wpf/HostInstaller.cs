@@ -36,7 +36,7 @@ namespace AssetForge.Setup
         }
 
         public string MayaEntry { get { return Path.Combine(distribution, "Install_DCC_AssetForge_Maya.py"); } }
-        public string BlenderArchive { get { return Path.Combine(distribution, "Payload", "Blender", "DCC-AssetForge-Blender-v0.2.0.zip"); } }
+        public string BlenderArchive { get { return Path.Combine(distribution, "Payload", "Blender", "DCC-AssetForge-Blender-v0.3.0.zip"); } }
 
         public List<HostOption> DiscoverMaya()
         {

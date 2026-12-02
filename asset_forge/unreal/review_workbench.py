@@ -1,17 +1,18 @@
 """State of the native Slate workbench for Content Browser asset reviews."""
 import json
 import os
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 from asset_forge.shared.material_profile_schema import material_profile_names
 from asset_forge.shared.rules_schema import get_project_rules
-from asset_forge.unreal import review_annotations
+from asset_forge.unreal import lookdev_bridge, review_annotations
 from asset_forge.unreal.asset_review import _policy, apply_fixes, scan_assets
 from asset_forge.unreal.asset_review_host import package_path
 from asset_forge.unreal.review_editor import history_directory, locate_issue, selected_paths
 from asset_forge.unreal.review_history import record_review
-from asset_forge.unreal.review_diagnostics import ACTIONS, issue_diagnostic
+from asset_forge.unreal.review_diagnostics import ACTIONS, ASSET_LABELS, issue_diagnostic
 from asset_forge.unreal.unreal_bridge import get_unreal
 
 
@@ -167,11 +168,15 @@ class ReviewWorkbench:
         self.metadata_error = ""
         self.asset_dirs = {}
         self.scan_dates = {}
+        self.lookdev_availability = None
         rules = get_project_rules()["static_prop"]
         self.platforms = [key for key, limit in rules["max_triangles"].items()
                           if limit is not None and rules["max_material_slots"].get(key) is not None]
         self.profiles = material_profile_names()
         self.stock_policy, _ = _policy(None)
+        default_profile = self.stock_policy["material_profile"]
+        if default_profile not in self.profiles:
+            self.profiles.insert(0, default_profile)
 
     def _set_report(self, report, preferred=None):
         directory = (self.root / report["review_id"]).resolve()
@@ -195,6 +200,42 @@ class ReviewWorkbench:
         if self.report:
             return next((row for row in self.report["assets"] if row["asset_path"] == self.selected), None)
         return None
+
+    def delete_batches(self, batch_ids):
+        if not isinstance(batch_ids, list) or not batch_ids:
+            raise ValueError("请先选择要删除的历史质检批次。")
+        root = self.root.resolve()
+        deleted = 0
+        active_id = self.report["review_id"] if self.report else ""
+        active_deleted = False
+        for raw_id in dict.fromkeys(str(item or "").strip() for item in batch_ids):
+            if not raw_id or "/" in raw_id or "\\" in raw_id or raw_id in (".", ".."):
+                continue
+            target = (root / raw_id).resolve()
+            if target.parent != root or not target.is_dir():
+                continue
+            if not any((child / "review.json").is_file() for child in target.iterdir() if child.is_dir()):
+                continue
+            shutil.rmtree(target)
+            deleted += 1
+            if raw_id == active_id:
+                active_deleted = True
+        if deleted == 0:
+            raise ValueError("未找到可删除的历史质检记录，请刷新后重试。")
+        if active_deleted or self.report is None:
+            remaining = _rounds(self.root)
+            if remaining:
+                self._set_report(remaining[0])
+            else:
+                self.batch_dir = None
+                self.report = None
+                self.selected = None
+                self.preview = None
+                self.metadata = review_annotations.empty()
+                self.scan_dates = {}
+                self.asset_dirs = {}
+        self.message = f"已删除 {deleted} 条历史质检记录（仅移除本地报告，未改动 UE 资产）。"
+        return deleted
 
     def _check_latest(self):
         latest = next((r for r in _rounds(self.root) if r["review_id"] == self.report["review_id"]), None)
@@ -230,6 +271,15 @@ class ReviewWorkbench:
         self.message = "已更新预算并复验本批次，原批审记录已保留。"
 
     def act(self, action, argument=""):
+        if action == "lookdev":
+            row = self._selected_row()
+            if row and row["asset_type"] == "StaticMesh" and row["asset_path"] == argument:
+                result = lookdev_bridge.send(self.ue, argument)
+                self.lookdev_availability = lookdev_bridge.probe(self.ue)
+                self.message = result["message"]
+            return
+        if action == "open":
+            self.lookdev_availability = None
         if action == "rules_batch_budget":
             self._apply_batch_budget(argument)
             return
@@ -273,11 +323,14 @@ class ReviewWorkbench:
                 handoff = json.loads(argument)
                 if not isinstance(handoff, dict) or not isinstance(handoff.get("receipt"), str) or not handoff["receipt"]:
                     raise ValueError("本次导入缺少有效回执。")
-                paths = handoff.get("meshes")
-                if not isinstance(paths, list) or not paths or not all(
-                        isinstance(p, str) and p.startswith("/") and p.rsplit("/", 1)[-1] for p in paths):
-                    raise ValueError("本次导入没有返回可批审的网格路径。")
-                paths = list(dict.fromkeys(package_path(p) for p in paths))
+                meshes, textures = handoff.get("meshes", []), handoff.get("textures", [])
+                if not isinstance(meshes, list) or not isinstance(textures, list):
+                    raise ValueError("本次导入的资产回执格式有误。")
+                paths = meshes + textures
+                if not paths or not all(
+                        isinstance(path, str) and path.startswith("/") and path.rsplit("/", 1)[-1] for path in paths):
+                    raise ValueError("本次导入没有返回可批审的资产。")
+                paths = list(dict.fromkeys(package_path(path) for path in paths))
                 if handoff["receipt"] == self.import_receipt:
                     if not self.report or self.report["review_id"] != self.import_batch:
                         self.act("batch", self.import_batch)
@@ -435,6 +488,12 @@ class ReviewWorkbench:
         view.update(path=self.selected, source_dir=self.asset_dirs[self.selected],
                     updated_at=self.scan_dates.get(self.selected, ""))
         facts = row["facts"]
+        if row["asset_type"] == "StaticMesh":
+            if self.lookdev_availability is None:
+                if getattr(self.ue, "PluginBlueprintLibrary", None):
+                    self.lookdev_availability = lookdev_bridge.probe(self.ue)
+            view["lookdev"] = self.lookdev_availability or {
+                "status": "unavailable", "message": "当前无法连接标准棚。"}
         view["name"] = self.selected.rsplit("/", 1)[-1]
         status = _status(row)
         counts = {severity: sum(issue.get("severity") == severity for issue in row["issues"])
@@ -444,7 +503,7 @@ class ReviewWorkbench:
         if active_count:
             suffix = "{} 项待核实" if status == "needs_review" else "{} 项阻断"
             caption = "可修（{}）".format(suffix.format(active_count)) if status == "fixable" else suffix.format(active_count)
-        view["facts"] = "   ·   ".join([caption, row["asset_type"]]
+        view["facts"] = "   ·   ".join([caption, ASSET_LABELS.get(row["asset_type"], "类型待核实")]
                                       + (["{:,} 三角面".format(facts["lod0_triangles"])]
                                          if isinstance(facts.get("lod0_triangles"), int) else [])
                                       + (["{} 个材质槽".format(len(facts["slots"]))] if facts.get("slots") is not None else []))

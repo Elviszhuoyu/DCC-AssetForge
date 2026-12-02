@@ -3,9 +3,14 @@
 
 import hashlib
 import json
+import re
 
-from asset_forge.shared.material_profile_schema import get_material_profile, resolve_material_profile
+from asset_forge.shared.material_profile_schema import (
+    get_default_material_profile, get_material_profile, resolve_material_profile,
+)
 from asset_forge.shared.rules_schema import get_project_rules
+from asset_forge.shared.texture_metadata import read_texture_metadata
+from asset_forge.shared.texture_quality_rules import default_texture_policy, evaluate_texture
 from asset_forge.unreal.texture_importer import COMPRESSION_SETTING_BY_PROFILE
 from asset_forge.unreal.asset_review_host import ReviewHost, package_path
 from asset_forge.unreal.material_texture_binding_validator import (
@@ -20,7 +25,7 @@ def _policy(overrides):
     rules = get_project_rules()["static_prop"]
     profile_name = overrides.get("material_profile", "Props_Opaque_PBR")
     snapshot = overrides.get("material_profile_snapshot")
-    profile = snapshot or get_material_profile(profile_name)
+    profile = snapshot or get_material_profile(profile_name) or get_default_material_profile(profile_name)
     if not profile or profile.get("name") != profile_name:
         raise ValueError("找不到批审指定的材质规则 " + profile_name)
     profile = resolve_material_profile(profile)
@@ -56,6 +61,18 @@ def _policy(overrides):
     if snapshot:
         policy["material_profile_snapshot"] = snapshot
     policy["texture_roles"] = {package_path(k): v for k, v in overrides.get("texture_roles", {}).items()}
+    if "texture_source_contracts" in overrides:
+        contracts = overrides["texture_source_contracts"]
+        color_16 = overrides.get("texture_color_16", "warning")
+        name_prefix = overrides.get("texture_name_prefix", "T_")
+        if (not isinstance(contracts, dict) or color_16 not in ("warning", "error")
+                or not isinstance(name_prefix, str) or not re.fullmatch(r"[A-Za-z0-9_]{0,15}", name_prefix)):
+            raise ValueError("本次入库的贴图规则记录无效。")
+        policy["texture_source_contracts"] = {package_path(path): data for path, data in contracts.items()
+                                              if isinstance(path, str) and isinstance(data, dict)}
+        policy["texture_color_16"] = color_16
+        if "texture_name_prefix" in overrides:
+            policy["texture_name_prefix"] = name_prefix
     for key in ("max_triangles", "max_material_slots", "max_texture_size", "min_lods"):
         value = policy[key]
         if value is not None and (type(value) is not int or value < 0):
@@ -136,6 +153,42 @@ def _mesh_checks(row, policy):
                     _pass(row, "material.required_texture", mat, label + "已绑定 " + package_path(texture).rsplit("/", 1)[-1], expected)
 
 
+def _source_checks(row, path, role, observed, contract, texture_policy):
+    source = observed.get("source_file")
+    if not source:
+        _issue(row, "texture.header", path, "源文件不在当前工程", "可读取的导入源",
+               "在贴图编辑器核对导入源，必要时重新导入。", "unknown")
+        return
+    metadata = read_texture_metadata(source)
+    result = evaluate_texture(
+        metadata, role, texture_policy, planned_name=path.rsplit("/", 1)[-1],
+        source_encoding=contract.get("source_encoding", ""), declared_channels=contract.get("channels"),
+    )
+    for check in result["checks"]:
+        rule = check["rule_id"]
+        actual, expected = check["actual"], check["expected"]
+        if check["status"] == "pass":
+            _pass(row, rule, path, actual, expected)
+        else:
+            status = "unknown" if rule == "texture.header" else check["status"]
+            _issue(row, rule, path, actual, expected, check["next_action"] or check["message"], status)
+    encoding = contract.get("source_encoding")
+    requested = {"srgb": "TSE_S_RGB", "linear": "TSE_LINEAR"}.get(encoding)
+    actual_encoding = observed.get("source_encoding")
+    if requested and actual_encoding != requested:
+        display = {"TSE_S_RGB": "sRGB", "TSE_LINEAR": "线性", "TSE_NONE": "默认"}
+        _issue(row, "texture.source_encoding", path, display.get(actual_encoding, "未读到编码"),
+               display[requested], "在贴图编辑器检查「源色彩设置 → 编码覆盖」。",
+               "warning" if actual_encoding else "unknown")
+    if role == "height":
+        fmt = observed.get("platform_format")
+        if fmt and fmt.upper() in ("G16", "PF_G16"):
+            _pass(row, "texture.platform_format", path, "G16", "G16")
+        else:
+            _issue(row, "texture.platform_format", path, fmt, "G16",
+                   "在贴图编辑器的纹理信息中核对目标平台格式是否保留 16 位。", "unknown" if not fmt else "warning")
+
+
 def scan_assets(asset_paths, policy=None, unreal_module=None):
     """Run a read-only review over exact selected package/object paths."""
     active, profile = _policy(policy)
@@ -169,6 +222,11 @@ def _scan(asset_paths, policy, profile, host):
             entry["owners"].append(path)
             entry["roles"].update(roles)
     settings = {r["usage"]: r for r in profile["texture_rules"]}
+    source_contracts = policy.get("texture_source_contracts", {})
+    disk_policy = default_texture_policy(profile) if source_contracts else None
+    if disk_policy:
+        disk_policy["color_16"] = policy["texture_color_16"]
+        disk_policy["texture_name_prefix"] = policy.get("texture_name_prefix", "T_")
     for path, entry in sorted(textures.items()):
         obj = host.load(path)
         kind = host.kind(obj)
@@ -184,7 +242,8 @@ def _scan(asset_paths, policy, profile, host):
             roles.discard("unknown")
             roles.add(declared_role)
         role = next(iter(roles)) if len(roles) == 1 else ""
-        rule = settings.get(role)
+        contract = source_contracts.get(path)
+        rule = disk_policy["rules"].get(role) if contract is not None else settings.get(role)
         expected = {}
         if rule:
             compression = COMPRESSION_SETTING_BY_PROFILE.get(rule.get("compression"))
@@ -229,6 +288,8 @@ def _scan(asset_paths, policy, profile, host):
                            can_preview=old[key] is not None and impact["can_apply"])
                 elif key in expected:
                     _pass(row, "texture."+key, path, old[key], expected[key])
+            if contract is not None and role in disk_policy["rules"]:
+                _source_checks(row, path, role, observed, contract, disk_policy)
             if differences and not impact["can_apply"]:
                 _issue(row, "texture.repair_scope", path, impact["reason"], "verified private texture",
                        "核对引用范围后由项目负责人处理。", "unknown")

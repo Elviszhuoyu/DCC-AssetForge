@@ -398,7 +398,7 @@ class UnrealStaticMeshImportPipeline(object):
     def _attach_texture_quality_validation(self, report, manifest):
         report["texture_quality_validation"] = validate_material_texture_quality(
             manifest.get("resolved_material_profile") or manifest.get("material_profile"),
-            manifest.get("textures", []),
+            manifest.get("textures", []), package_dir=manifest.get("package_dir"),
         )
         return report
 

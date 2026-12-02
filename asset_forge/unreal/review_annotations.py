@@ -151,9 +151,12 @@ def _apply(data, action, args, paths):
         entry["color"] = color
     if create:
         entries.append(entry)
-        if key == "tag" and path:
+        if path:
             item = data["assets"].setdefault(path, {"group": "", "tags": []})
-            item.setdefault("tags", []).append(entry["id"])
+            if key == "tag":
+                item.setdefault("tags", []).append(entry["id"])
+            else:
+                item["group"] = entry["id"]
 
 
 def update(directory, action, argument, paths):

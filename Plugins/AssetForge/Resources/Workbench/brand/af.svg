@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <path fill="#E2E8F0" fill-rule="evenodd" d="M1 26 8 6h5l6.8 20h-4.9l-1.3-4.2H7.2L5.8 26H1Zm7.5-8.2h3.9l-1.9-6.3-2 6.3Z"/>
-  <path fill="#E2E8F0" d="M20 6h11v4h-7v4h6v4h-6v8h-4V6Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="#181818" stroke="#303030" stroke-width="1"/>
+  <rect x="6" y="6" width="52" height="52" rx="10.5" fill="none" stroke="#E4E4E4" stroke-width="2.75"/>
+  <path fill="#F2F2F2" fill-rule="evenodd" d="M16.5 42.5 23.8 21.5h4.7l7.1 21h-4.6l-1.4-4.5h-6.8l-1.4 4.5h-4.9Zm7.4-8h4.5l-2.25-7.1-2.25 7.1Z"/>
+  <path fill="#F2F2F2" d="M36.5 21.5h12.2v3.9h-7.8v4.6h6.8v3.8h-6.8v8.7h-4.4v-21Z"/>
+  <circle cx="46.2" cy="40.2" r="2.8" fill="#2DD4BF"/>
 </svg>

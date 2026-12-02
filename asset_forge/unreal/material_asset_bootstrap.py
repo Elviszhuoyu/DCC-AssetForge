@@ -7,7 +7,7 @@ import os
 import struct
 import zlib
 
-from asset_forge.unreal.material_package_schema import get_default_material_package_plan
+from asset_forge.unreal.material_package_schema import DEFAULT_TEXTURE_PATHS, get_default_material_package_plan
 from asset_forge.unreal.material_library import (
     GRAPH_COMMENT_BLOCKS,
     PARAMETER_DESCRIPTIONS,
@@ -1863,10 +1863,16 @@ class UnrealMaterialAssetBootstrap(object):
         default_asset_path = node.get("default_asset_path", "")
         if default_asset_path:
             texture = self._load_asset(default_asset_path)
-            if texture:
-                set_unreal_property(expression, "texture", texture)
-                return
-            report["issues"].append("未能加载安全默认贴图：{0}；请在 UE 中确认 sampler 默认资源。".format(default_asset_path))
+            if not texture and default_asset_path in DEFAULT_TEXTURE_PATHS.values():
+                # A stock-generation mount can exist before the editor registry sees its textures.
+                load_object = getattr(self.unreal, "load_object", None)
+                if load_object is not None:
+                    name = default_asset_path.rsplit("/", 1)[-1]
+                    texture = load_object(None, "{0}.{1}".format(default_asset_path, name))
+            if texture and set_unreal_property(expression, "texture", texture):
+                if get_unreal_property(expression, "texture") == texture:
+                    return
+            report["issues"].append("未能设置安全默认贴图：{0}；请在 UE 中确认采样器默认资源。".format(default_asset_path))
 
     def _annotate_expression(self, expression, description):
         if not expression or not description:

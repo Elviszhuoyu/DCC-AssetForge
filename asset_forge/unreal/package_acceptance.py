@@ -98,7 +98,10 @@ class UnrealPackageAcceptanceValidator(object):
         material_profile_contract = validate_material_profile_contract(profile, material_plan)
         material_profile_reference = self._material_profile_reference_validation(manifest)
         material_profile_snapshot = self._material_profile_snapshot_validation(manifest)
-        texture_quality_validation = validate_material_texture_quality(profile, manifest.get("textures", []))
+        texture_quality_validation = validate_material_texture_quality(
+            profile, manifest.get("textures", []),
+            package_dir=os.path.dirname(os.path.abspath(manifest_path)),
+        )
         channel_validation = validate_packed_texture_channel_rules(profile)
         parent_material_validation = self._parent_material_validation(material_plan, material_asset_validation)
         material_binding_contract = validate_material_binding_contract(manifest, material_plan)
